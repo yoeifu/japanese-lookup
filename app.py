@@ -6,7 +6,7 @@ from collections import OrderedDict
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import engine
@@ -38,6 +38,17 @@ def pick_provider():
 
 
 PROVIDER = pick_provider()
+
+# ---- 同步（Upstash Redis REST）----
+UPSTASH_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").rstrip("/")
+UPSTASH_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
+SYNC_KEY = "jlookup:data"
+
+# ---- 語音 ----
+AZURE_KEY = os.environ.get("AZURE_SPEECH_KEY", "")
+AZURE_REGION = os.environ.get("AZURE_SPEECH_REGION", "")
+AZURE_VOICE = os.environ.get("AZURE_SPEECH_VOICE", "ja-JP-NanamiNeural")
+_audio: OrderedDict = OrderedDict()
 HERE = os.path.dirname(__file__)
 
 app = FastAPI()
@@ -142,6 +153,15 @@ SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語，並簡
 
 async def ask_claude(prompt: str):
     if os.environ.get("MOCK_AI"):  # 只供預覽截圖用
+        if "其餘每個場合" in prompt:
+            return {"items": [
+                {"scene": "polite", "ja": "この件は来月に延期しませんか。", "diff": ["延期しませんか"]},
+                {"scene": "casual", "ja": "これ、来月にしない？", "diff": ["これ", "来月にしない？"]},
+                {"scene": "keigo", "ja": "本件につきましては、来月に改めてご相談させていただけないでしょうか。", "diff": ["本件につきましては", "ご相談させていただけないでしょうか"]},
+                {"scene": "email", "ja": "本件につきまして、来月改めてご相談させていただけますと幸いです。", "diff": ["本件につきまして", "幸いです"]}],
+                "summary": "越正式，主語越由「これ／この件」改為「本件」，動詞亦由普通形變為謙讓語及較長的請求句式。"}
+        if "最自然的日文說法" in prompt:
+            return {"ja": "この件、来月に回しませんか。", "note": "「回す」指把事情轉到之後處理，比「延期」輕鬆，適合同事之間。「〜ませんか」是有禮貌的提議。", "key": ["回す", "〜ませんか"]}
         if "拆解" in prompt:
             return {"skeleton": "会社が売上を増やしている", "skeleton_zh": "公司正在增加營業額",
                     "parts": [{"text": "毎年", "role": "時間地點", "note": "說明動作發生的頻率：每年"},
@@ -250,7 +270,194 @@ async def structure(req: Request):
     return res
 
 
+# ---------- 同步 ----------
+async def redis(*cmd):
+    async with httpx.AsyncClient(timeout=15) as client:
+        r = await client.post(UPSTASH_URL, headers={"authorization": f"Bearer {UPSTASH_TOKEN}"}, json=list(cmd))
+    if r.status_code != 200:
+        raise HTTPException(502, f"同步資料庫錯誤 {r.status_code}")
+    return r.json().get("result")
+
+
+def _merge(a: dict, b: dict) -> dict:
+    """合併兩份資料。清除紀錄以時間戳記為準，生字及紀錄以 (key, t) 合併。"""
+    out = {}
+    for k in ("hist_cleared", "reports_cleared", "words_deleted"):
+        if k == "words_deleted":
+            out[k] = {**(a.get(k) or {}), **(b.get(k) or {})}
+        else:
+            out[k] = max(a.get(k) or 0, b.get(k) or 0)
+
+    def merge_list(name, keyf, cleared=0, limit=None):
+        m = {}
+        for it in (a.get(name) or []) + (b.get(name) or []):
+            if not isinstance(it, dict) or (it.get("t") or 0) < cleared:
+                continue
+            key = keyf(it)
+            if key not in m or (it.get("t") or 0) > (m[key].get("t") or 0):
+                m[key] = it
+        lst = sorted(m.values(), key=lambda x: -(x.get("t") or 0))
+        return lst[:limit] if limit else lst
+
+    out["hist"] = merge_list("hist", lambda x: x.get("text"), out["hist_cleared"], 300)
+    out["reports"] = merge_list("reports", lambda x: (x.get("lemma"), x.get("sentence"), x.get("t")), out["reports_cleared"])
+    words = merge_list("words", lambda x: (x.get("lemma"), x.get("sentence")))
+    dele = out["words_deleted"]
+    out["words"] = [w for w in words if (w.get("t") or 0) > dele.get(f'{w.get("lemma")}|{w.get("sentence")}', 0)]
+    counts = {}
+    for src in (a.get("counts") or {}, b.get("counts") or {}):
+        for dev, c in src.items():
+            d = counts.setdefault(dev, {})
+            for lemma, n in (c or {}).items():
+                d[lemma] = max(d.get(lemma, 0), n)
+    out["counts"] = counts
+    out["express"] = {**(a.get("express") or {}), **(b.get("express") or {})}
+    return out
+
+
+@app.get("/api/sync/status")
+def sync_status():
+    return {"enabled": bool(UPSTASH_URL and UPSTASH_TOKEN)}
+
+
+@app.post("/api/sync")
+async def sync(req: Request):
+    check_token(req)
+    if not (UPSTASH_URL and UPSTASH_TOKEN):
+        raise HTTPException(400, "伺服器尚未設定同步")
+    local = await req.json()
+    raw = await redis("GET", SYNC_KEY)
+    server = json.loads(raw) if raw else {}
+    merged = _merge(server, local)
+    await redis("SET", SYNC_KEY, json.dumps(merged, ensure_ascii=False))
+    return merged
+
+
+# ---------- 表達 ----------
+SCENES = {
+    "polite": "一般禮貌：用です・ます體，對陌生人、店員或初次見面的人",
+    "casual": "朋友閒談：非常隨意的口語，對朋友或家人，可用縮略及語氣詞",
+    "work": "職場同事：同事之間，有禮貌但不生硬，以です・ます為主",
+    "keigo": "敬語：對上司或客人，正確使用尊敬語及謙讓語",
+    "email": "商務電郵：書面、正式，可加入電郵常用的客套語",
+}
+
+EXPRESS_PROMPT = """把以下意思翻譯成在指定場合中最自然的日文說法。原文可能是中文、粵語、英文或其他語言。
+原文：{text}
+場合：{scene}
+
+所有中文必須使用繁體中文書面語（不可使用粵語口語字）。
+輸出 JSON：
+{{
+  "ja": "一句（或一小段）最自然的日文",
+  "note": "一至兩句繁體中文書面語，說明關鍵用字或語氣為何適合此場合",
+  "key": ["句中最值得留意的一至三個日文詞語或說法"]
+}}"""
+
+COMPARE_PROMPT = """原文：{text}
+以下是「{base_scene}」場合的日文：{base_ja}
+
+請為其餘每個場合各寫一句最自然的日文，並找出與上面那句不同的關鍵字眼。
+場合：
+{others}
+
+所有中文必須使用繁體中文書面語。
+輸出 JSON：
+{{
+  "items": [{{"scene": "場合代號", "ja": "日文", "diff": ["與基準句不同的關鍵日文字眼，一至三個，必須是 ja 中原樣出現的片段"]}}],
+  "summary": "一句繁體中文書面語，總結不同場合在用字上的規律"
+}}"""
+
+
+@app.post("/api/express")
+async def express(req: Request):
+    check_token(req)
+    b = await req.json()
+    text, scene = (b.get("text") or "")[:500], b.get("scene")
+    if scene not in SCENES:
+        raise HTTPException(400, "場合不正確")
+    key = ("ex", text, scene, b.get("retry", 0))
+    if (hit := cache_get(key)) is not None:
+        return hit
+    prompt = EXPRESS_PROMPT.format(text=text, scene=SCENES[scene])
+    if b.get("retry"):
+        prompt += f"\n請提供另一種同樣自然、但用字不同的說法（避免：{b.get('avoid', '')}）。"
+    res = await ask_claude(prompt)
+    cache_put(key, res)
+    return res
+
+
+@app.post("/api/express/compare")
+async def express_compare(req: Request):
+    check_token(req)
+    b = await req.json()
+    text, scene, base = (b.get("text") or "")[:500], b.get("scene"), (b.get("base") or "")[:500]
+    others = "\n".join(f"- {k}：{v}" for k, v in SCENES.items() if k != scene)
+    key = ("cmp", text, scene, base)
+    if (hit := cache_get(key)) is not None:
+        return hit
+    res = await ask_claude(COMPARE_PROMPT.format(text=text, base_scene=SCENES.get(scene, scene), base_ja=base, others=others))
+    cache_put(key, res)
+    return res
+
+
+# ---------- 朗讀 ----------
+@app.get("/api/tts/status")
+def tts_status():
+    return {"azure": bool(AZURE_KEY and AZURE_REGION)}
+
+
+def _ojt_wav(text: str) -> bytes:
+    import io, wave
+    import numpy as np
+    import pyopenjtalk
+    x, sr = pyopenjtalk.tts(text)
+    pcm = np.clip(x, -32768, 32767).astype("<i2").tobytes()
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm)
+    return buf.getvalue()
+
+
+@app.get("/api/tts")
+async def tts(text: str, engine: str = "azure", k: str = "", rate: str = "0%"):
+    if ACCESS_TOKEN and k != ACCESS_TOKEN:
+        raise HTTPException(401, "通行碼不正確")
+    text = text.strip()[:400]
+    if not text:
+        raise HTTPException(400, "沒有文字")
+    key = (engine, text, rate)
+    if key in _audio:
+        data, mime = _audio[key]
+    elif engine == "ojt":
+        data, mime = _ojt_wav(text), "audio/wav"
+    else:
+        if not (AZURE_KEY and AZURE_REGION):
+            raise HTTPException(400, "伺服器尚未設定 Azure 語音")
+        from xml.sax.saxutils import escape
+        ssml = (f'<speak version="1.0" xml:lang="ja-JP"><voice name="{AZURE_VOICE}">'
+                f'<prosody rate="{escape(rate)}">{escape(text)}</prosody></voice></speak>')
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.post(
+                f"https://{AZURE_REGION}.tts.speech.microsoft.com/cognitiveservices/v1",
+                headers={"Ocp-Apim-Subscription-Key": AZURE_KEY, "Content-Type": "application/ssml+xml",
+                         "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "jlookup"},
+                content=ssml.encode("utf-8"))
+        if r.status_code != 200:
+            raise HTTPException(502, f"Azure 語音錯誤 {r.status_code}")
+        data, mime = r.content, "audio/mpeg"
+    _audio[key] = (data, mime)
+    if len(_audio) > 300:
+        _audio.popitem(last=False)
+    return Response(data, media_type=mime, headers={"Cache-Control": "public, max-age=31536000"})
+
+
 @app.get("/api/ping")
-def ping(req: Request):
+async def ping(req: Request):
+    if UPSTASH_URL and UPSTASH_TOKEN:
+        try:
+            await redis("EXISTS", SYNC_KEY)
+        except Exception:
+            pass
     ok = not ACCESS_TOKEN or req.headers.get("x-access-token") == ACCESS_TOKEN
     return JSONResponse({"ok": ok, "ai": PROVIDER})

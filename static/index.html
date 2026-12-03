@@ -60,6 +60,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
   border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:8px 18px calc(18px + env(safe-area-inset-bottom));
   transform:translateY(105%);transition:transform .22s ease}
 #sheet.open{transform:none}
+#sheet .cardback{position:absolute;top:14px;right:18px;font-size:13px;color:var(--accent);text-decoration:none;padding:4px 10px;border:1px solid var(--accent);border-radius:999px;background:var(--card)}
 #sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
 .lemma{font-size:30px;font-weight:700;line-height:1.2}
 .reading{color:var(--sub);font-size:16px}
@@ -82,10 +83,11 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:r 1s linear infinite;vertical-align:-2px}
 @keyframes r{to{transform:rotate(360deg)}}
 .err{color:#dc2626;font-size:14px}
+.sayacc{font-size:12px;padding:3px 10px;vertical-align:middle;margin-left:4px;font-weight:400}
 .form{color:var(--sub);font-size:15px;margin-top:2px}
 .form .jaf{font-family:"Shippori Mincho",serif;color:var(--ink)}
 .form .say{font-size:15px}
-.pairlink{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent)}
+.pairlink{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--sub)}
 .freq{display:inline-flex;align-items:center;gap:6px;margin-left:4px}
 .tag.jlpt{color:#fff;background:var(--ink)}
 .meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px}
@@ -118,6 +120,28 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .lemma{font-weight:700;letter-spacing:.02em}
 .surf{letter-spacing:.03em}
 button{font-family:"Noto Serif TC","Songti TC",serif}
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:40px;padding:6px 0 max(10px,env(safe-area-inset-bottom));z-index:8}
+.tabbar div{text-align:center;font-size:12px;color:var(--sub);width:70px;cursor:pointer}
+.tabbar div b{display:block;font-size:21px;font-weight:400;line-height:1.25}
+.tabbar div.on{color:var(--accent)}
+body{padding-bottom:70px}
+#sheet{z-index:12}
+.scenes{display:flex;flex-wrap:nowrap;gap:5px;margin:10px 0 14px;overflow-x:auto;scrollbar-width:none}
+.scenes::-webkit-scrollbar{display:none}
+.scenes button{font-size:14px;padding:7px 0;white-space:nowrap;flex:1 1 0;min-width:0;letter-spacing:0}
+.scenes button.on{background:var(--accent);color:#fff}
+.excard{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.exnote{color:var(--sub);font-size:15px;margin:12px 0 0;line-height:1.6}
+.exline .tok.click{cursor:pointer}
+.excard .lab{font-size:12px;color:var(--sub);letter-spacing:.05em;margin-bottom:6px}
+.exja{font-size:22px;line-height:1.7}
+.exline{display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:8px;margin:6px 0 4px}
+.exline .surf{font-size:21px}
+mark.df{background:#fbd9c9;color:inherit;border-bottom:2px solid var(--accent);padding:0 1px}
+.cmpitem{padding:10px 0;border-top:1px solid var(--line)}
+.cmpitem:first-of-type{border-top:0}
+.cmpitem .sc{font-size:12px;color:var(--sub)}
+.syncst{font-size:12px;color:var(--sub);margin:18px 0 4px}
 .legend{font-size:12px;color:var(--sub);margin-top:14px}
 button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;font-size:20px}
 .ctx{border-left:3px solid var(--accent)}
@@ -126,18 +150,27 @@ button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;
 <body>
 <header>
   <h1 id="title"><img src="/static/logo.png" alt="J" class="logo"></h1>
-  <button id="bBack" style="display:none">← 返回</button>
+  <button id="bBack" style="display:none;font-size:13px;padding:5px 12px">← 返回上一頁</button>
   <button id="bList">單字簿</button>
   <button id="bNew" class="key">＋</button>
 </header>
 <main id="main"></main>
+<main id="exp" style="display:none"></main>
+<nav class="tabbar"><div class="on" data-tab="read"><b>文</b>解讀</div><div data-tab="exp"><b>✎</b>表達</div></nav>
 <div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 
 <script>
 const $ = s => document.querySelector(s);
 const main = $('#main'), sheet = $('#sheet'), body = $('#sheetBody');
 // ---------- 朗讀 ----------
+let ttsAzure = false, curAudio = null;
+fetch('/api/tts/status').then(r => r.json()).then(d => ttsAzure = d.azure).catch(()=>{});
+function playUrl(url){
+  try { if (curAudio) curAudio.pause() } catch(e){}
+  curAudio = new Audio(url); curAudio.play().catch(e => alert('無法播放：' + e.message));
+}
 function speak(text, rate=0.9){
+  if (ttsAzure && token()) { playUrl('/api/tts?engine=azure&rate=-10%25&k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(text)); return }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -147,6 +180,9 @@ function speak(text, rate=0.9){
     if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch(e){ alert('此裝置不支援朗讀。') }
+}
+function speakAccent(text){
+  playUrl('/api/tts?engine=ojt&k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(text));
 }
 try { speechSynthesis.getVoices() } catch(e){}
 const LS = {
@@ -215,7 +251,7 @@ function showInput(prefill=''){
       `<div class="item" data-i="${i}">${esc(h.text.slice(0,80))}</div>`).join('');
     $('#hist').onclick = e => {
       if (e.target.id === 'bClear') {
-        if (confirm('確定清除所有查詢紀錄？')) { LS.set('jl_hist', []); $('#hist').innerHTML = '' }
+        if (confirm('確定清除所有查詢紀錄？')) { LS.set('jl_hist', []); LS.set('jl_hist_cleared', Date.now()); markDirty(); $('#hist').innerHTML = '' }
         return;
       }
       const it = e.target.closest('.item'); if (it) run(hist[+it.dataset.i].text) };
@@ -227,7 +263,8 @@ function showInput(prefill=''){
 const navStack = [];
 let openState = null;   // 目前打開的卡片 {li, ui}
 function navigate(text){
-  navStack.push({ text: current.text, open: openState, scroll: window.scrollY });
+  navStack.push({ text: current.text, open: openState, scroll: window.scrollY, tab: curTab });
+  if (curTab !== 'read') setTab('read');
   $('#bBack').style.display = '';
   run(text);
 }
@@ -235,6 +272,11 @@ async function goBack(){
   const st = navStack.pop();
   if (!navStack.length) $('#bBack').style.display = 'none';
   if (!st) return;
+  if (st.tab === 'exp') {
+    setTab('exp');
+    if (st.open && ex.res && ex.res.analysis) openUnit('ex', st.open.ui, { noCount: true });
+    return;
+  }
   await run(st.text, { noAutoOpen: true });
   window.scrollTo(0, st.scroll || 0);
   if (st.open && current.lines[st.open.li]) {
@@ -251,7 +293,7 @@ async function run(text, opts={}){
   const url = new URL(location); url.searchParams.set('q', text); url.searchParams.delete('k');
   history.replaceState(null, '', url);
   const hist = LS.get('jl_hist', []).filter(h => h.text !== text);
-  hist.unshift({ text, t: Date.now() }); LS.set('jl_hist', hist.slice(0,200));
+  hist.unshift({ text, t: Date.now() }); LS.set('jl_hist', hist.slice(0,200)); markDirty();
   try {
     const parts = text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
     const lines = await Promise.all(parts.map(p => api('/api/analyze?text=' + encodeURIComponent(p))));
@@ -295,7 +337,7 @@ function render(){
     }
     html += '</div>';
   });
-  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button></div><div id="struct"></div><div id="trans"></div>
+  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bSayAcc" style="font-size:15px;padding:4px 12px">重音示範</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button></div><div id="struct"></div><div id="trans"></div>
            <div class="row"><button id="bEdit">修改文字</button></div>`;
   main.innerHTML = html;
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
@@ -307,6 +349,7 @@ function render(){
   };
   $('#bEdit').onclick = () => showInput(current.text);
   $('#bSay').onclick = () => speak(current.text);
+  $('#bSayAcc').onclick = () => speakAccent(current.text);
   $('#bStruct').onclick = loadStruct;
 }
 
@@ -314,17 +357,19 @@ function render(){
 function srcTag(s){ return s==='dict' ? '<span class="tag dict">辭典</span>' : '<span class="tag rule">推算</span>' }
 
 function bumpCount(lemma){
-  const c = LS.get('jl_counts', {}); c[lemma] = (c[lemma]||0) + 1; LS.set('jl_counts', c); return c[lemma];
+  const mine = LS.get('jl_counts_mine', {}); mine[lemma] = (mine[lemma]||0) + 1; LS.set('jl_counts_mine', mine);
+  const c = LS.get('jl_counts', {}); c[lemma] = (c[lemma]||0) + 1; LS.set('jl_counts', c); markDirty(); return c[lemma];
 }
 function openUnit(li, ui, oo={}){
-  openState = { li, ui };
-  const ln = current.lines[li], u = ln.units[ui];
+  const fromEx = li === 'ex';
+  openState = { li, ui, tab: fromEx ? 'exp' : 'read' };
+  const ln = fromEx ? ex.res.analysis : current.lines[li], u = ln.units[ui];
   const seenN = (u.kind === 'particle') ? 0 : (oo.noCount ? (LS.get('jl_counts',{})[u.lemma]||0) : bumpCount(u.lemma));
   const sentence = ln.text;
   const isKanaTitle = u.lemma_reading === u.lemma || u.kind === 'grammar' || u.kind === 'particle';
   const showForm = u.surface !== u.lemma && !['grammar','particle'].includes(u.kind);
   const stars = u.freq ? `<span class="stars" title="使用頻率（wordfreq 語料統計）">${'★'.repeat(u.freq.stars)}<span class="off">${'★'.repeat(5-u.freq.stars)}</span></span>` : '';
-  let h = `<div class="lemma">${esc(u.lemma)} <button class="say" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀">🔊</button></div>
+  let h = `${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)} <button class="say" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀">🔊</button><button class="sayacc" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}">重音示範</button></div>
     ${isKanaTitle ? '' : `<div class="reading">${esc(u.lemma_reading)}</div>`}
     ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say" data-say="${esc(u.surface)}" title="朗讀本句形">🔊</button></div>` : ''}
     ${u.pair ? `<div class="form">對應${esc(u.pair.type)}：<a href="#" class="pairlink jaf" data-w="${esc(u.pair.word)}">${esc(u.pair.word)}</a>${u.pair.reading?`（${esc(u.pair.reading)}）`:''}</div>` : ''}
@@ -378,9 +423,11 @@ function openUnit(li, ui, oo={}){
   h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成中…</p></div>
         <div class="row"><button id="bSave">★ 加入單字簿</button><button id="bReport">重音有誤</button></div>`;
   body.innerHTML = h;
+  const cb = $('#cBack'); if (cb) cb.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); goBack() };
   body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.pairlink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.say').forEach(b => b.onclick = ev => { ev.stopPropagation(); speak(b.dataset.say) });
+  body.querySelectorAll('.sayacc').forEach(b => b.onclick = ev => { ev.stopPropagation(); speakAccent(b.dataset.say) });
   sheet.classList.add('open');
   sheet.scrollTop = 0;
   $('#bSave').onclick = () => saveWord(u, sentence);
@@ -392,7 +439,7 @@ function openUnit(li, ui, oo={}){
                 + (u.form_accent ? ' 本句形' + u.form_accent.segments.map(s=>s.n).join('/') : '');
     const ph = ln.phrases.find(p => p.id === u.phrase);
     reps.unshift({ lemma:u.lemma, surface:u.surface, reading:u.lemma_reading, shown, line: ph ? ph.accent : '', correct: note.trim(), sentence, t: Date.now() });
-    LS.set('jl_reports', reps);
+    LS.set('jl_reports', reps); markDirty();
     $('#bReport').textContent = '✓ 已記錄';
   };
   loadAI(u, sentence);
@@ -447,11 +494,12 @@ function saveWord(u, sentence){
   const acc = u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n).join('・') : '';
   words.unshift({ lemma:u.lemma, reading:u.lemma_reading, acc, sentence, surface:u.surface,
                   meaning: u._ai?.context_zh || '', t: Date.now() });
-  LS.set('jl_words', words);
+  LS.set('jl_words', words); markDirty();
   $('#bSave').textContent = '✓ 已加入';
 }
 function showList(){
   closeSheet();
+  setTimeout(() => { const st = document.createElement('div'); st.className = 'syncst'; const at = LS.get('jl_synced_at', 0); st.textContent = syncOn ? ('已啟用跨裝置同步' + (at ? '・最後同步：' + new Date(at).toLocaleString('zh-HK') : '')) : '未啟用跨裝置同步（資料只保存在此裝置）'; main.appendChild(st) }, 0);
   
   const words = LS.get('jl_words', []);
   main.innerHTML = words.length ? '<div class="list">' + words.map((w,i)=>
@@ -472,7 +520,7 @@ function showList(){
       const txt = reps.map(r => `${r.lemma}（${r.reading}）｜句中「${r.surface}」｜顯示 ${r.shown}｜句中 ${r.line}｜正確 ${r.correct||'?'}｜${r.sentence}`).join('\n');
       try { await navigator.clipboard.writeText(txt); $('#bCopyRep').textContent = '✓ 已複製' } catch(e){ prompt('請複製以下內容：', txt) }
     };
-    $('#bClrRep').onclick = ev => { ev.stopPropagation(); if (confirm('確定清除所有報錯？')) { LS.set('jl_reports', []); showList() } };
+    $('#bClrRep').onclick = ev => { ev.stopPropagation(); if (confirm('確定清除所有報錯？')) { LS.set('jl_reports', []); LS.set('jl_reports_cleared', Date.now()); markDirty(); showList() } };
   }
   const be = $('#bExport');
   if (be) be.onclick = () => {
@@ -520,6 +568,151 @@ function showTrans(r){
 $('#bList').onclick = showList;
 $('#bBack').onclick = goBack;
 $('#bNew').onclick = () => { closeSheet(); showInput() };
+
+
+// ---------- 分頁 ----------
+let curTab = 'read';
+function setTab(t){
+  curTab = t;
+  document.querySelectorAll('.tabbar div').forEach(d => d.classList.toggle('on', d.dataset.tab === t));
+  $('#main').style.display = t === 'read' ? '' : 'none';
+  $('#exp').style.display = t === 'exp' ? '' : 'none';
+  ['bList','bNew'].forEach(id => $('#'+id).style.display = t === 'read' ? '' : 'none');
+  $('#bBack').style.display = (t === 'read' && navStack.length) ? '' : 'none';
+  closeSheet();
+  if (t === 'exp') showExpress();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tabbar div').forEach(d => d.onclick = () => setTab(d.dataset.tab));
+
+// ---------- 表達 ----------
+const SCENES = [['polite','一般禮貌'],['casual','朋友閒談'],['work','職場同事'],['keigo','敬語'],['email','商務電郵']];
+const SCENE_NAME = Object.fromEntries(SCENES);
+let ex = { text: '', scene: null, res: null, retry: 0 };
+function exCache(){ return LS.get('jl_express', {}) }
+function exKey(text, scene, retry){ return text + '|' + scene + '|' + (retry||0) }
+
+function showExpress(){
+  const box = $('#exp');
+  box.innerHTML = `
+    <div class="lab" style="font-size:12px;color:var(--sub);margin-top:4px">輸入想表達的意思（任何語言均可）</div>
+    <textarea id="exIn" placeholder="例如：這件事不如押後到下個月再討論" style="min-height:90px">${esc(ex.text)}</textarea>
+    <div class="lab" style="font-size:12px;color:var(--sub);margin-top:10px">選擇場合</div>
+    <div class="scenes">${SCENES.map(([k,n]) => `<button data-s="${k}" class="${ex.scene===k?'on':''}">${n}</button>`).join('')}</div>
+    <div id="exOut"></div>`;
+  box.querySelectorAll('.scenes button').forEach(b => b.onclick = () => genExpress(b.dataset.s, 0));
+  if (ex.res) renderExpress();
+}
+
+async function genExpress(scene, retry){
+  const text = ($('#exIn')?.value || ex.text).trim();
+  if (!text) { $('#exIn').focus(); return }
+  if (!token()) { $('#exOut').innerHTML = '<p class="err">請先設定通行碼（於解讀頁查字時輸入）。</p>'; return }
+  if (text !== ex.text) ex.cmp = null;
+  ex.text = text; ex.scene = scene; ex.retry = retry;
+  $('#exp').querySelectorAll('.scenes button').forEach(b => b.classList.toggle('on', b.dataset.s === scene));
+  const key = exKey(text, scene, retry), cache = exCache();
+  if (cache[key]) { ex.res = cache[key]; ex.cmp = null; renderExpress(); return }
+  $('#exOut').innerHTML = '<div class="excard"><span class="hint"><span class="spin"></span> 生成中…</span></div>';
+  try {
+    const r = await api('/api/express', { text, scene, retry, avoid: retry ? (ex.res?.ja || '') : '' });
+    try { r.analysis = await api('/api/analyze?text=' + encodeURIComponent(r.ja)) } catch(e){}
+    ex.res = r; ex.cmp = null;
+    cache[key] = r; LS.set('jl_express', cache); markDirty();
+    renderExpress();
+  } catch(e){ $('#exOut').innerHTML = `<div class="excard err">${esc(e.message)}</div>` }
+}
+
+function accentLineHTML(ln){
+  if (!ln) return '';
+  let html = '<div class="exline">', i = 0; const T = ln.tokens;
+  while (i < T.length){
+    const t = T[i];
+    if (t.p === null){ html += `<span class="punct" style="font-size:21px">${esc(t.s)}</span>`; i++; continue }
+    const p = t.p, ph = ln.phrases.find(x=>x.id===p); let surf = '';
+    while (i < T.length && T[i].p === p){
+      const u = ln.units[T[i].u], ck = u && u.clickable;
+      surf += `<span class="tok${ck?' click':''}" data-x="${T[i].u}">${esc(T[i].s)}</span>`; i++;
+    }
+    html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>`;
+  }
+  return html + '</div>';
+}
+
+function markDiff(ja, diffs){
+  let h = esc(ja);
+  (diffs||[]).filter(Boolean).sort((a,b)=>b.length-a.length).forEach(d => { const e = esc(d); if (h.includes(e)) h = h.split(e).join(`<mark class="df">${e}</mark>`) });
+  return h;
+}
+
+function renderExpress(){
+  const r = ex.res; if (!r) return;
+  let h = `<div class="excard"><div class="lab">${esc(SCENE_NAME[ex.scene]||'')}</div>
+    ${r.analysis ? accentLineHTML(r.analysis) : `<div class="exja jaf">${esc(r.ja)}</div>`}
+    <p class="exnote">${esc(r.note||'')}</p><p class="hint" style="font-size:12px;margin:8px 0 0">點擊日文詞語可查看詞語卡</p>
+    <div class="row" style="margin-top:12px">
+      <button id="exSay">🔊 朗讀</button><button id="exAcc">重音示範</button><button id="exRetry">其他說法</button>
+    </div></div>`;
+  if (ex.cmp) {
+    h += `<div class="excard"><div class="lab">其他場合對比（標示與上句不同之處）</div>` +
+      (ex.cmp.items||[]).map(it => `<div class="cmpitem"><div class="sc">${esc(SCENE_NAME[it.scene]||it.scene)}</div><div class="jaf" style="font-size:19px">${markDiff(it.ja, it.diff)}</div></div>`).join('') +
+      (ex.cmp.summary ? `<p class="hint" style="margin:10px 0 0">${esc(ex.cmp.summary)}</p>` : '') + '</div>';
+  } else {
+    h += `<button id="exCmp" style="width:100%;padding:11px">比較各場合的說法</button>`;
+  }
+  $('#exOut').innerHTML = h;
+  $('#exSay').onclick = () => speak(r.ja);
+  $('#exAcc').onclick = () => speakAccent(r.ja);
+  $('#exOut').querySelectorAll('.exline .tok.click').forEach(t => t.onclick = () => {
+    $('#exOut').querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on'));
+    $('#exOut').querySelectorAll(`.tok[data-x="${t.dataset.x}"]`).forEach(x=>x.classList.add('on'));
+    openUnit('ex', +t.dataset.x);
+  });
+  $('#exRetry').onclick = () => genExpress(ex.scene, (ex.retry||0) + 1);
+  const bc = $('#exCmp'); if (bc) bc.onclick = loadCompare;
+}
+
+async function loadCompare(){
+  const ckey = 'cmp|' + exKey(ex.text, ex.scene, ex.retry), cache = exCache();
+  if (cache[ckey]) { ex.cmp = cache[ckey]; renderExpress(); return }
+  $('#exCmp').innerHTML = '<span class="spin"></span> 生成中…';
+  try {
+    const r = await api('/api/express/compare', { text: ex.text, scene: ex.scene, base: ex.res.ja });
+    ex.cmp = r; cache[ckey] = r; LS.set('jl_express', cache); markDirty(); renderExpress();
+  } catch(e){ $('#exCmp').textContent = '失敗：' + e.message }
+}
+
+// ---------- 同步 ----------
+if (!localStorage.getItem('jl_counts_mine')) LS.set('jl_counts_mine', LS.get('jl_counts', {}));
+const devId = LS.get('jl_dev', null) || (() => { const d = Math.random().toString(36).slice(2, 10); LS.set('jl_dev', d); return d })();
+let syncOn = false, syncTimer = null;
+function collectLocal(){
+  return {
+    words: LS.get('jl_words', []), hist: LS.get('jl_hist', []), reports: LS.get('jl_reports', []),
+    hist_cleared: LS.get('jl_hist_cleared', 0), reports_cleared: LS.get('jl_reports_cleared', 0),
+    words_deleted: LS.get('jl_words_deleted', {}),
+    counts: { [devId]: LS.get('jl_counts_mine', {}) }, express: LS.get('jl_express', {})
+  };
+}
+function applyMerged(m){
+  LS.set('jl_words', m.words || []); LS.set('jl_hist', m.hist || []); LS.set('jl_reports', m.reports || []);
+  LS.set('jl_hist_cleared', m.hist_cleared || 0); LS.set('jl_reports_cleared', m.reports_cleared || 0);
+  LS.set('jl_words_deleted', m.words_deleted || {}); LS.set('jl_express', m.express || {});
+  const total = {};
+  Object.values(m.counts || {}).forEach(c => Object.entries(c).forEach(([k,n]) => total[k] = (total[k]||0) + n));
+  LS.set('jl_counts', total);
+  LS.set('jl_synced_at', Date.now());
+}
+async function syncNow(){
+  if (!syncOn || !token()) return;
+  try { applyMerged(await api('/api/sync', collectLocal())) } catch(e){ console.log('sync', e.message) }
+}
+function markDirty(){ if (!syncOn) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 3000) }
+(async () => {
+  try { syncOn = (await api('/api/sync/status')).enabled } catch(e){}
+  if (syncOn) { await syncNow(); if (curTab === 'read' && !current.text && !params.get('q')) showInput() }
+})();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow() });
 
 // ---------- 啟動 ----------
 const q = params.get('q');
