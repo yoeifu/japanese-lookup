@@ -4,24 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1b1b1f">
-<title>查字</title>
+<meta name="theme-color" content="#e9e7e2">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+<title>J·</title>
+<link rel="icon" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
 <style>
 :root{
-  --bg:#f6f5f2; --card:#ffffff; --ink:#1d1d1f; --sub:#6b6b70; --line:#e4e2dd;
-  --accent:#c2410c; --pitch:#c2410c; --sel:#fde7d9; --chip:#f0eeea; --ok:#15803d; --warn:#a16207;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#141416; --card:#1f1f23; --ink:#ececec; --sub:#9a9aa2; --line:#2e2e34;
-    --accent:#fb923c; --pitch:#fb923c; --sel:#3a2617; --chip:#2a2a30; --ok:#4ade80; --warn:#facc15; }
+  --bg:#e9e7e2; --card:#f7f6f3; --ink:#1f1f1f; --sub:#7d7b76; --line:#d6d3cc;
+  --accent:#e8501f; --pitch:#e8501f; --sel:#fbd9c9; --chip:#dcd9d2; --ok:#5d7f3a; --warn:#c9961a;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","PingFang TC","Noto Sans JP",sans-serif;font-size:17px;line-height:1.5}
+  font-family:"Noto Serif TC","Songti TC","Hiragino Mincho ProN",serif;font-size:17px;line-height:1.5}
 header{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:10px 14px calc(10px);
   padding-top:max(10px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
-header h1{font-size:17px;margin:0;flex:1;font-weight:700}
-button{font:inherit;color:inherit;background:var(--chip);border:0;border-radius:10px;padding:7px 12px;cursor:pointer}
+header h1{font-size:17px;margin:0;flex:1;font-weight:700;display:flex;align-items:center}
+.logo{height:30px;width:auto;display:block;padding:3px 6px;border-radius:8px}
+
+button{font:inherit;font-size:15px;color:inherit;background:var(--chip);border:0;border-radius:999px;padding:7px 16px;cursor:pointer;letter-spacing:.02em}
 button.primary{background:var(--accent);color:#fff}
 main{padding:14px 14px 50vh;max-width:820px;margin:0 auto}
 .hint{color:var(--sub);font-size:14px}
@@ -32,7 +36,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .line{display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:14px;column-gap:2px;margin:6px 0 18px}
 .ph{display:inline-flex;flex-direction:column;align-items:flex-start;padding:0 3px}
 .ph .kana{font-size:12px;color:var(--sub);white-space:nowrap;display:flex;align-items:flex-end;min-height:20px}
-.ph .kana .n{font-size:11px;color:var(--accent);margin-left:3px;font-weight:700;align-self:flex-start}
+.ph .kana .n{font-size:10px;color:#fff;background:var(--accent);border-radius:999px;min-width:15px;height:15px;line-height:15px;text-align:center;margin-right:4px;font-weight:700;align-self:center;padding:0 3px}
 .ph .surf{font-size:24px;white-space:nowrap;line-height:1.35}
 .tok{border-radius:6px;padding:0 1px}
 .tok.click{cursor:pointer;border-bottom:1px dotted var(--sub)}
@@ -65,7 +69,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .acc-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0}
 .acc-row .lab{font-size:13px;color:var(--sub);min-width:64px;line-height:1.6}
 .acc-row .tag{font-size:11px;padding:0 6px}
-.num{font-weight:700;color:var(--accent)}
+.num{font-weight:700;color:#fff;background:var(--accent);border-radius:999px;min-width:24px;height:24px;line-height:24px;text-align:center;font-size:14px;padding:0 6px;margin-right:8px;display:inline-block}
 .chain{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .chain .c{background:var(--chip);border-radius:8px;padding:3px 8px;font-size:15px}
 .chain .c small{display:block;font-size:11px;color:var(--sub)}
@@ -76,18 +80,25 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:r 1s linear infinite;vertical-align:-2px}
 @keyframes r{to{transform:rotate(360deg)}}
 .err{color:#dc2626;font-size:14px}
-#trans{background:var(--card);border-radius:12px;padding:12px;margin:0 0 12px;display:none}
+#trans{background:var(--card);border-radius:14px;padding:14px 16px;margin:6px 0 16px;font-size:17px}
+#trans .lab{font-size:12px;color:var(--sub);margin-bottom:6px;letter-spacing:.05em}
 .list .item{background:var(--card);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer}
 .list .item .s{color:var(--sub);font-size:13px}
+/* 日文用明朝體 */
+.surf,.kana,.lemma,.reading,.pitch,.chain .c,.ja,textarea,.punct,.list .item b{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+.lemma{font-weight:700;letter-spacing:.02em}
+.surf{letter-spacing:.03em}
+button{font-family:"Noto Serif TC","Songti TC",serif}
 .legend{font-size:12px;color:var(--sub);margin-top:14px}
+button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;font-size:20px}
+.ctx{border-left:3px solid var(--accent)}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">查字</h1>
-  <button id="bTrans">整句翻譯</button>
+  <h1 id="title"><img src="/static/logo.png" alt="J" class="logo"></h1>
   <button id="bList">單字簿</button>
-  <button id="bNew">＋</button>
+  <button id="bNew" class="key">＋</button>
 </header>
 <main id="main"></main>
 <div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
@@ -128,7 +139,7 @@ function pitchHTML(kana, n, cls=''){
     if (h[i] && n>0 && i===n-1) c.push('drop');
     out += `<span class="${c.join(' ')}">${esc(x)}</span>`;
   });
-  return `<span class="pitch ${cls}">${out}</span><span class="num">［${n}］</span>`;
+  return `<span class="num">${n}</span><span class="pitch ${cls}">${out}</span>`;
 }
 
 // ---------- API ----------
@@ -142,7 +153,7 @@ async function api(path, data){
 
 // ---------- 畫面：輸入 ----------
 function showInput(prefill=''){
-  $('#title').textContent = '查字';
+  
   main.innerHTML = `
     <textarea id="ta" placeholder="貼上日文句子…">${esc(prefill)}</textarea>
     <div class="row">
@@ -179,6 +190,7 @@ async function run(text){
     const lines = await Promise.all(parts.map(p => api('/api/analyze?text=' + encodeURIComponent(p))));
     current = { text, lines };
     render();
+    loadTrans();
     // 只 Copy 咗一個詞：直接彈出解釋卡
     const picks = [];
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' && u.kind !== 'particle' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
@@ -193,8 +205,8 @@ async function run(text){
 }
 
 function render(){
-  $('#title').textContent = '查字';
-  let html = '<div id="trans"></div>';
+  
+  let html = '';
   current.lines.forEach((ln, li) => {
     html += '<div class="line">';
     // 依重音句分組
@@ -210,11 +222,11 @@ function render(){
         surf += `<span class="tok${ck?' click':''}" data-l="${li}" data-u="${T[i].u}">${esc(T[i].s)}</span>`;
         i++;
       }
-      html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">［'+ph.accent+'］</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>`;
+      html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>`;
     }
     html += '</div>';
   });
-  html += `<p class="legend">上面嘅線＝高音，線向下折嘅位＝重音核。數字＝重音型（0＝平板）。句中重音：單詞優先用辭典數值，變形同複合詞按規則推算，可能有誤。</p>
+  html += `<div id="trans"></div>
            <div class="row"><button id="bEdit">修改文字</button></div>`;
   main.innerHTML = html;
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
@@ -287,7 +299,7 @@ async function loadAI(u, sentence){
   const key = sentence + '|' + u.surface + '|' + u.lemma;
   if (!token()){
     box.innerHTML = '<h3>解釋</h3><p class="err">未設定通行碼。請用捷徑開啟（網址帶 k=），或者喺下面輸入。</p><div class="row"><input id="tk" placeholder="通行碼" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button id="bTk">儲存</button></div>';
-    $('#bTk').onclick = () => { LS.set('jl_token', $('#tk').value.trim()); loadAI(u, sentence) };
+    $('#bTk').onclick = () => { LS.set('jl_token', $('#tk').value.trim()); loadAI(u, sentence); loadTrans() };
     return;
   }
   try {
@@ -297,10 +309,10 @@ async function loadAI(u, sentence){
     u._ai = r;
     let h = '<h3>解釋</h3>';
     if (r.context_zh) h += `<div class="ctx">${esc(r.context_zh)}</div>`;
-    if (r.ja && r.ja.length) h += `<p class="hint" style="margin-top:10px">日文</p><ul>${(Array.isArray(r.ja)?r.ja:[r.ja]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+    if (r.ja && r.ja.length) h += `<p class="hint" style="margin-top:10px">日文</p><ul>${(Array.isArray(r.ja)?r.ja:[r.ja]).map(x=>`<li class="ja">${esc(x)}</li>`).join('')}</ul>`;
     if (r.zh) h += `<p class="hint">中文</p><p>${esc(r.zh)}</p>`;
     if (r.note) h += `<p class="hint">用法</p><p>${esc(r.note)}</p>`;
-    if (r.example && r.example.ja) h += `<p class="hint">例句</p><p>${esc(r.example.ja)}<br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
+    if (r.example && r.example.ja) h += `<p class="hint">例句</p><p><span class="ja">${esc(r.example.ja)}</span><br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
     box.innerHTML = h;
   } catch(e){
     box.innerHTML = `<h3>解釋</h3><p class="err">${esc(e.message)}</p>`;
@@ -330,10 +342,10 @@ function saveWord(u, sentence){
 }
 function showList(){
   closeSheet();
-  $('#title').textContent = '單字簿';
+  
   const words = LS.get('jl_words', []);
   main.innerHTML = words.length ? '<div class="list">' + words.map((w,i)=>
-    `<div class="item" data-i="${i}"><b>${esc(w.lemma)}</b>　${esc(w.reading)} <span class="num">［${esc(w.acc)}］</span>
+    `<div class="item" data-i="${i}"><b>${esc(w.lemma)}</b>　${esc(w.reading)} <span class="num">${esc(w.acc)}</span>
      <div>${esc(w.meaning)}</div><div class="s">${esc(w.sentence)}</div></div>`).join('') + '</div>'
      + '<div class="row"><button id="bExport">匯出（CSV，可匯入 Anki）</button></div>'
     : '<p class="hint">未有生字。查字時撳「★ 加入單字簿」。</p>';
@@ -348,19 +360,24 @@ function showList(){
   };
 }
 
-// ---------- 整句翻譯 ----------
-$('#bTrans').onclick = async () => {
-  if (!current.text) return;
-  showSentence();
-  const box = $('#trans'); if (!box) return;
-  box.style.display = 'block'; window.scrollTo({top:0, behavior:'smooth'});
-  box.innerHTML = '<span class="spin"></span> 翻譯緊…';
+// ---------- 整句翻譯（自動）----------
+const transCache = {};
+async function loadTrans(){
+  const box = $('#trans'); if (!box || !current.text) return;
+  if (!token()){ box.innerHTML = '<span class="hint">輸入通行碼之後會自動顯示中文翻譯</span>'; return }
+  const t = current.text;
+  if (transCache[t]) { showTrans(transCache[t]); return }
+  box.innerHTML = '<span class="hint"><span class="spin"></span> 翻譯緊…</span>';
   try {
-    const r = await api('/api/translate', { sentence: current.text });
-    box.innerHTML = `<div>${esc(r.translation||'')}</div>${r.note?`<p class="hint" style="margin:8px 0 0">${esc(r.note)}</p>`:''}`;
-  } catch(e){ box.innerHTML = `<span class="err">${esc(e.message)}</span>` }
-};
-function showSentence(){ if (!$('#trans')) render() }
+    const r = await api('/api/translate', { sentence: t });
+    transCache[t] = r;
+    if (current.text === t) showTrans(r);
+  } catch(e){ box.innerHTML = `<span class="err">翻譯失敗：${esc(e.message)}</span>` }
+}
+function showTrans(r){
+  const box = $('#trans'); if (!box) return;
+  box.innerHTML = `<div class="lab">中文翻譯</div><div>${esc(r.translation||'')}</div>${r.note?`<p class="hint" style="margin:8px 0 0">${esc(r.note)}</p>`:''}`;
+}
 $('#bList').onclick = showList;
 $('#bNew').onclick = () => { closeSheet(); showInput() };
 
