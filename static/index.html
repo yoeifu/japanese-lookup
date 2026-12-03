@@ -127,7 +127,7 @@ function highs(len, n){
     if (n===0) h.push(i>0); else if (n===1) h.push(i===0); else h.push(i>0 && i<n);
   } return h;
 }
-// 回傳帶重音線嘅 HTML。particleHigh：平板型後面助詞保持高
+// 回傳帶重音線的 HTML
 function pitchHTML(kana, n, cls=''){
   const m = Array.isArray(kana) ? kana : morae(kana);
   const h = highs(m.length, n);
@@ -160,18 +160,22 @@ function showInput(prefill=''){
       <button id="bPaste">從剪貼簿貼上</button>
       <button class="primary" id="bGo">分析</button>
     </div>
-    <p class="hint">建議一次查一句或者一段。撳句子入面有底線嘅詞就會顯示解釋。</p>
     <div class="list" id="hist"></div>`;
   $('#bGo').onclick = () => run($('#ta').value);
   $('#bPaste').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); $('#ta').value = t; run(t) }
-    catch(e){ alert('讀唔到剪貼簿，請長按輸入框貼上。') }
+    catch(e){ alert('無法讀取剪貼簿，請長按輸入框貼上。') }
   };
   const hist = LS.get('jl_hist', []);
   if (hist.length) {
-    $('#hist').innerHTML = '<h3 class="hint">最近查過</h3>' + hist.slice(0,20).map((h,i)=>
+    $('#hist').innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:18px"><h3 class="hint" style="margin:0">最近查詢</h3><button id="bClear" style="font-size:13px;padding:4px 12px">清除紀錄</button></div>' + hist.slice(0,20).map((h,i)=>
       `<div class="item" data-i="${i}">${esc(h.text.slice(0,80))}</div>`).join('');
-    $('#hist').onclick = e => { const it = e.target.closest('.item'); if (it) run(hist[+it.dataset.i].text) };
+    $('#hist').onclick = e => {
+      if (e.target.id === 'bClear') {
+        if (confirm('確定清除所有查詢紀錄？')) { LS.set('jl_hist', []); $('#hist').innerHTML = '' }
+        return;
+      }
+      const it = e.target.closest('.item'); if (it) run(hist[+it.dataset.i].text) };
   }
 }
 
@@ -180,7 +184,7 @@ async function run(text){
   text = (text||'').trim();
   if (!text) return;
   closeSheet();
-  main.innerHTML = '<p class="hint"><span class="spin"></span> 分析緊…</p>';
+  main.innerHTML = '<p class="hint"><span class="spin"></span> 分析中…</p>';
   const url = new URL(location); url.searchParams.set('q', text); url.searchParams.delete('k');
   history.replaceState(null, '', url);
   const hist = LS.get('jl_hist', []).filter(h => h.text !== text);
@@ -191,7 +195,7 @@ async function run(text){
     current = { text, lines };
     render();
     loadTrans();
-    // 只 Copy 咗一個詞：直接彈出解釋卡
+    // 只複製一個詞：直接彈出解釋卡
     const picks = [];
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' && u.kind !== 'particle' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
     if (picks.length === 1) {
@@ -200,7 +204,7 @@ async function run(text){
       openUnit(li, ui);
     }
   } catch(e){
-    main.innerHTML = `<p class="err">分析失敗：${esc(e.message)}</p><p class="hint">伺服器可能啱啱喚醒緊，等半分鐘再試。</p><button onclick="run(${esc(JSON.stringify(text))})">再試</button>`;
+    main.innerHTML = `<p class="err">分析失敗：${esc(e.message)}</p><p class="hint">伺服器可能正在啟動，請稍候半分鐘再試。</p><button onclick="run(${esc(JSON.stringify(text))})">再試</button>`;
   }
 }
 
@@ -272,7 +276,7 @@ function openUnit(li, ui){
       h += `<div class="acc-row"><span class="lab">本句形<br>${srcTag('rule')}</span>${segs.map(s=>pitchHTML(s.kana, s.n)).join('　')}</div>`;
     }
     if (u.proper && u.lemma_accent && u.lemma_accent.source==='rule')
-      h += '<p class="hint">人名地名唔喺重音辭典入面，以上係推算，可能有誤。</p>';
+      h += '<p class="hint">人名及地名未收錄於重音辭典，以上為推算結果，可能有誤。</p>';
     h += '</div>';
   }
 
@@ -284,7 +288,7 @@ function openUnit(li, ui){
   }
 
   // AI
-  h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成緊…</p></div>
+  h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成中…</p></div>
         <div class="row"><button id="bSave">★ 加入單字簿</button></div>`;
   body.innerHTML = h;
   sheet.classList.add('open');
@@ -298,7 +302,7 @@ async function loadAI(u, sentence){
   const box = $('#ai');
   const key = sentence + '|' + u.surface + '|' + u.lemma;
   if (!token()){
-    box.innerHTML = '<h3>解釋</h3><p class="err">未設定通行碼。請用捷徑開啟（網址帶 k=），或者喺下面輸入。</p><div class="row"><input id="tk" placeholder="通行碼" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button id="bTk">儲存</button></div>';
+    box.innerHTML = '<h3>解釋</h3><p class="err">尚未設定通行碼。請透過捷徑開啟（網址附 k=），或於下方輸入。</p><div class="row"><input id="tk" placeholder="通行碼" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button id="bTk">儲存</button></div>';
     $('#bTk').onclick = () => { LS.set('jl_token', $('#tk').value.trim()); loadAI(u, sentence); loadTrans() };
     return;
   }
@@ -322,7 +326,7 @@ async function loadAI(u, sentence){
 }
 
 function closeSheet(){ sheet.classList.remove('open'); main.querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on')) }
-// 撳卡片以外地方收起
+// 點擊卡片以外地方收起
 document.addEventListener('click', e => {
   if (sheet.classList.contains('open') && !sheet.contains(e.target) && !e.target.closest('.tok.click')) closeSheet();
 });
@@ -348,7 +352,7 @@ function showList(){
     `<div class="item" data-i="${i}"><b>${esc(w.lemma)}</b>　${esc(w.reading)} <span class="num">${esc(w.acc)}</span>
      <div>${esc(w.meaning)}</div><div class="s">${esc(w.sentence)}</div></div>`).join('') + '</div>'
      + '<div class="row"><button id="bExport">匯出（CSV，可匯入 Anki）</button></div>'
-    : '<p class="hint">未有生字。查字時撳「★ 加入單字簿」。</p>';
+    : '<p class="hint">尚未加入生字。查字時按「★ 加入單字簿」即可。</p>';
   main.onclick = e => { const it = e.target.closest('.item'); if (it) run(words[+it.dataset.i].sentence) };
   const be = $('#bExport');
   if (be) be.onclick = () => {
@@ -364,10 +368,10 @@ function showList(){
 const transCache = {};
 async function loadTrans(){
   const box = $('#trans'); if (!box || !current.text) return;
-  if (!token()){ box.innerHTML = '<span class="hint">輸入通行碼之後會自動顯示中文翻譯</span>'; return }
+  if (!token()){ box.innerHTML = '<span class="hint">輸入通行碼後將自動顯示中文翻譯</span>'; return }
   const t = current.text;
   if (transCache[t]) { showTrans(transCache[t]); return }
-  box.innerHTML = '<span class="hint"><span class="spin"></span> 翻譯緊…</span>';
+  box.innerHTML = '<span class="hint"><span class="spin"></span> 翻譯中…</span>';
   try {
     const r = await api('/api/translate', { sentence: t });
     transCache[t] = r;
