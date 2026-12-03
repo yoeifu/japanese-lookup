@@ -252,7 +252,7 @@ def build_unit(toks, u, phrase_id, prev=None):
     head = toks[0]
     surface = "".join(t["string"] for t in toks)
     kind = u["kind"]
-    clickable = kind in ("verb", "adj", "noun", "nounverb", "prefix", "other") and head["mora_size"] > 0
+    clickable = kind in ("verb", "adj", "noun", "nounverb", "prefix", "other", "particle") and head["mora_size"] > 0
     unit = {
         "surface": surface,
         "kind": kind,
@@ -262,6 +262,10 @@ def build_unit(toks, u, phrase_id, prev=None):
         "pron": kata2hira(clean_pron("".join(t["pron"] for t in toks))),
     }
     if not clickable:
+        return unit
+    if kind == "particle":
+        unit.update({"lemma": surface, "lemma_reading": unit["pron"],
+                     "pos": "助詞" + ("・" + head["pos_group1"] if head["pos_group1"] != "*" else "")})
         return unit
     if kind == "verb" and prev and prev["string"] in ("に", "と") and surface in GRAMMAR:
         g = GRAMMAR[surface]

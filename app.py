@@ -101,6 +101,18 @@ GRAMMAR_PROMPT = """句子：{sentence}
   "example": {{"ja": "日文例句", "zh": "中譯"}}
 }}"""
 
+PARTICLE_PROMPT = """句子：{sentence}
+要解釋的助詞：「{surface}」（{kind}）
+
+輸出 JSON：
+{{
+  "context_zh": "這個助詞在本句的具體作用（例如表示對象、地點、手段、被動的動作主體等），並說明它連接了哪兩個成分，繁體中文，一至兩句",
+  "ja": ["這個助詞的主要用法，最多四項；本句用到的用法前面加「▶」"],
+  "zh": "本句這個用法大約對應的中文說法",
+  "note": "容易混淆的助詞分別（例如 に／で、は／が），只講和本句相關的，繁體中文",
+  "example": {{"ja": "同一用法的日文例句", "zh": "中譯"}}
+}}"""
+
 SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語，並簡短說明句子結構重點。
 日文：{sentence}
 
@@ -170,7 +182,7 @@ async def explain(req: Request):
     key = ("w", sentence, b.get("surface"), b.get("lemma"))
     if (hit := cache_get(key)) is not None:
         return hit
-    tpl = GRAMMAR_PROMPT if kind == "grammar" else WORD_PROMPT
+    tpl = {"grammar": GRAMMAR_PROMPT, "particle": PARTICLE_PROMPT}.get(kind, WORD_PROMPT)
     if sentence.strip("。、！？!? 　") == (b.get("surface") or ""):
         tpl += "\n注意：用戶只提供了這個詞，沒有上下文。context_zh 請改為寫最常用的意思，並在 ja 列出主要義項（不用加「▶」）。"
     res = await ask_claude(tpl.format(sentence=sentence, surface=b.get("surface", ""),

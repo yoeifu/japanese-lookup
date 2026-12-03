@@ -181,7 +181,7 @@ async function run(text){
     render();
     // 只 Copy 咗一個詞：直接彈出解釋卡
     const picks = [];
-    lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
+    lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' && u.kind !== 'particle' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
     if (picks.length === 1) {
       const [li, ui] = picks[0];
       main.querySelectorAll(`.tok[data-l="${li}"][data-u="${ui}"]`).forEach(x=>x.classList.add('on'));
@@ -238,7 +238,7 @@ function openUnit(li, ui){
     <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}</div>`;
 
   // 重音
-  if (u.kind !== 'grammar'){
+  if (u.kind !== 'grammar' && u.kind !== 'particle'){
     h += '<div class="sec"><h3>重音</h3>';
     if (u.lemma_accent){
       u.lemma_accent.entries.forEach(en => {
