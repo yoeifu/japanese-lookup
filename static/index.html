@@ -459,8 +459,10 @@ async function loadAI(u, sentence){
     let h = '<h3>解釋</h3>';
     if (r.context_zh) h += `<div class="ctx">${esc(r.context_zh)}</div>`;
     if (r.register) {
-      const map = {'書き言葉':'書面語','話し言葉':'口語','兩者':'通用','両者':'通用'};
-      h += `<div class="meta"><span class="tag reg">${esc(map[r.register] || r.register)}</span></div>`;
+      const map = {'書面':'書面語','書面語':'書面語','口語':'口語','通用':'通用','中性':'通用'};
+      const reg = map[r.register] || r.register;
+      const tags = reg === '通用' ? ['書面語','口語'] : [reg];
+      h += `<div class="meta">${tags.map(t=>`<span class="tag reg">${esc(t)}</span>`).join(' ')}</div>`;
     }
     if (r.nuance) h += `<p class="hint" style="margin-top:10px">語感</p><p>${esc(r.nuance)}</p>`;
     if (r.uses && r.uses.length) h += `<p class="hint" style="margin-top:10px">主要用法</p><ul>${r.uses.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -556,7 +558,10 @@ async function loadTrans(){
     const r = await api('/api/translate', { sentence: t });
     transCache[t] = r;
     if (current.text === t) showTrans(r);
-  } catch(e){ box.innerHTML = `<span class="err">翻譯失敗：${esc(e.message)}</span>` }
+  } catch(e){
+    box.innerHTML = `<span class="err">翻譯失敗：${esc(e.message)}</span> <a href="#" id="transRetry">重試</a>`;
+    const a = $('#transRetry'); if (a) a.onclick = ev => { ev.preventDefault(); loadTrans() };
+  }
 }
 function showTrans(r){
   const box = $('#trans'); if (!box) return;

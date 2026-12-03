@@ -96,7 +96,7 @@ WORD_PROMPT = """句子：{sentence}
 輸出 JSON，欄位如下：
 {{
   "context_zh": "這個詞在這句中的具體意思，繁體中文，一至兩句。必須根據整句及上下文判斷褒貶和語氣，不可直接套用詞典的一般語感",
-  "register": "此詞多用於哪種場合，只可填「書面語」「口語」或「通用」其中一個",
+  "register": "此詞本身的語體（不是本句的語體），只可填以下其中一個：「書面語」＝主要見於文章、公文、新聞或正式致辭，用於日常對話會顯得生硬（如 当該、基づく、取り扱う）；「口語」＝主要用於日常對話，寫進正式文章會顯得隨便（如 すごく、ちゃんと、やっぱり）；「通用」＝對話和文章都自然使用（如 ある、会社、情報）。無法明確歸入前兩者時，一律填「通用」",
   "nuance": "一般語感與本句語感的比較，繁體中文，一句。例如：『一般帶貶義，但本句用作讚賞，指有個性、不隨波逐流』；如兩者一致，寫『與一般語感相同』",
   "zh": "一般中文意思，多義用「；」分隔",
   "note": "用法、語感、近義詞分別或常見搭配，繁體中文，一至兩句；沒有就留空字串",
@@ -112,7 +112,7 @@ GRAMMAR_PROMPT = """句子：{sentence}
 {{
   "context_zh": "這個文型在本句的意思，用白話說明，繁體中文，一至兩句",
   "zh": "相當於中文的哪些說法",
-  "register": "此文型多用於哪種場合，只可填「書面語」「口語」或「通用」其中一個",
+  "register": "此文型本身的語體（不是本句的語體），只可填以下其中一個：「書面語」＝主要見於文章、公文、新聞或正式致辭，用於日常對話會顯得生硬（如 〜に基づき、〜につき、〜において）；「口語」＝主要用於日常對話，寫進正式文章會顯得隨便（如 〜ちゃう、〜じゃん、〜って）；「通用」＝對話和文章都自然使用（如 〜ている、〜から、〜ために）。無法明確歸入前兩者時，一律填「通用」",
   "note": "前面要接甚麼詞（用例子說明，不用術語），以及和相似說法的分別，繁體中文，一至兩句",
   "example": {{"ja": "日文例句", "zh": "中譯"}}
 }}"""
@@ -193,7 +193,7 @@ async def ask_claude(prompt: str):
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
-                json={"model": CLAUDE_MODEL, "max_tokens": 800, "system": SYSTEM,
+                json={"model": CLAUDE_MODEL, "max_tokens": 1500, "system": SYSTEM,
                       "messages": [{"role": "user", "content": prompt}]},
             )
         else:
@@ -206,7 +206,7 @@ async def ask_claude(prompt: str):
             r = await client.post(
                 url,
                 headers={"authorization": f"Bearer {key}", "content-type": "application/json"},
-                json={"model": model, "max_tokens": 800,
+                json={"model": model, "max_tokens": 1500,
                       "response_format": {"type": "json_object"},
                       "messages": [{"role": "system", "content": SYSTEM},
                                    {"role": "user", "content": prompt}], **extra},
@@ -252,9 +252,15 @@ async def translate(req: Request):
     key = ("s", sentence)
     if (hit := cache_get(key)) is not None:
         return hit
-    res = await ask_claude(SENT_PROMPT.format(sentence=sentence))
-    cache_put(key, res)
-    return res
+    res = {}
+    for _ in range(2):  # 有時 AI 回覆不完整，最多再試一次
+        res = await ask_claude(SENT_PROMPT.format(sentence=sentence))
+        t = res.get("translation") or res.get("zh") or res.get("翻譯") or ""
+        if isinstance(t, str) and t.strip():
+            res["translation"] = t.strip()
+            cache_put(key, res)
+            return res
+    raise HTTPException(502, "AI 未能產生翻譯，請再試一次")
 
 
 @app.post("/api/structure")
