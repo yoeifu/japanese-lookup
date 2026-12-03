@@ -3,7 +3,25 @@ import os
 import re
 from functools import lru_cache
 
+import math
+
 import pyopenjtalk
+
+try:
+    from wordfreq import get_frequency_dict
+    _FREQ = get_frequency_dict("ja", "best")
+except Exception:
+    _FREQ = {}
+
+
+def freq_info(*forms):
+    """wordfreq（CC BY-SA 4.0）嘅 Zipf 頻率 → 1 至 5 粒星。"""
+    best = max((_FREQ.get(f, 0) for f in forms if f), default=0)
+    if not best:
+        return None
+    z = round(math.log10(best * 1e9), 2)
+    stars = 5 if z >= 5 else 4 if z >= 4 else 3 if z >= 3 else 2 if z >= 2 else 1
+    return {"stars": stars, "zipf": z}
 
 DATA = os.path.join(os.path.dirname(__file__), "data", "accents.txt")
 
@@ -46,6 +64,31 @@ def _load():
 
 
 _load()
+
+# 同音詞索引（讀音 → 詞）
+BY_READING = {}
+for _w, _lst in ACC.items():
+    for _r, _a in _lst:
+        _h = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in _r)
+        BY_READING.setdefault(_h, []).append((_w, _a))
+
+
+def homophones(word, reading_hira, limit=8):
+    lst = BY_READING.get(reading_hira, [])
+    out, seen = [], set()
+    for w, a in lst:
+        if w == word or w in seen or w == reading_hira:
+            continue
+        seen.add(w)
+        accs = parse_acc(a)
+        f = _FREQ.get(w, 0) if _FREQ else 1
+        if accs and f >= 3e-7:
+            out.append({"word": w, "accents": [x["n"] for x in accs]})
+    try:
+        out.sort(key=lambda x: -_FREQ.get(x["word"], 0))
+    except Exception:
+        pass
+    return out[:limit]
 
 
 def parse_acc(acc: str):
@@ -239,6 +282,76 @@ def te_rule(lemma_n, form_pron):
     n = max(1, min(lemma_n, len(m) - 2))
     return fix_special(m, n)
 
+
+# ---------- 自他動詞（JMdict，CC BY-SA 4.0）----------
+import json as _json
+VERBS_FILE = os.path.join(os.path.dirname(__file__), "data", "verbs.json")
+try:
+    _V = _json.load(open(VERBS_FILE, encoding="utf-8"))
+    TRANS, PAIRS = _V["trans"], _V["pairs"]
+except Exception:
+    TRANS, PAIRS = {}, {}
+TRANS_LABEL = {"vt": "他動詞", "vi": "自動詞", "both": "自他兩用"}
+
+# 詞類（改用學習者熟悉的叫法）
+def friendly_pos(f, kind):
+    pos, g1 = f["pos"], f["pos_group1"]
+    if kind == "nounverb":
+        return "動詞（名詞＋する）"
+    if pos == "動詞":
+        return "動詞"
+    if pos == "形容詞":
+        return "い形容詞"
+    if pos == "名詞":
+        return {"固有名詞": "專有名詞", "代名詞": "代名詞", "形容動詞語幹": "な形容詞", "数": "數詞",
+                "サ變接続": "名詞（可加する）", "サ変接続": "名詞（可加する）", "副詞可能": "名詞／副詞",
+                "接尾": "接尾詞", "非自立": "形式名詞"}.get(g1, "名詞")
+    return {"副詞": "副詞", "連体詞": "連體詞", "接続詞": "接續詞", "感動詞": "感嘆詞", "助動詞": "助動詞",
+            "接頭詞": "接頭詞", "助詞": "助詞", "記号": "符號"}.get(pos, pos)
+
+
+# ---------- 複合文型（data/grammar.tsv，連 JLPT 級別）----------
+GRAMMAR_FILE = os.path.join(os.path.dirname(__file__), "data", "grammar.tsv")
+GRAMMAR_LEVEL, PATTERNS = {}, []
+if os.path.exists(GRAMMAR_FILE):
+    _seen = set()
+    for line in open(GRAMMAR_FILE, encoding="utf-8"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        canon, level, variants = line.rstrip("\n").split("\t")
+        GRAMMAR_LEVEL.setdefault(canon, level)
+        for v in variants.split("｜"):
+            v = v.strip()
+            if v and v not in _seen:
+                _seen.add(v); PATTERNS.append((v, canon))
+    PATTERNS.sort(key=lambda x: -len(x[0]))
+
+def _pattern_start_ok(f, surf):
+    if f["pos"] in ("助詞", "助動詞") or (f["pos"] == "名詞" and f["pos_group1"] in ("非自立", "副詞可能")):
+        return True
+    return len(surf) >= 3 and f["pos"] != "動詞"
+
+
+def match_patterns(fs):
+    """回傳 [(start, end_exclusive, canonical)]。"""
+    out, i = [], 0
+    while i < len(fs):
+        hit = None
+        if True:
+            for surf, canon in PATTERNS:
+                if not surf.startswith(fs[i]["string"]) or not _pattern_start_ok(fs[i], surf):
+                    continue
+                acc, j = "", i
+                while j < len(fs) and len(acc) < len(surf):
+                    acc += fs[j]["string"]; j += 1
+                if acc == surf:
+                    hit = (i, j, canon); break
+        if hit:
+            out.append(hit); i = hit[1]
+        else:
+            i += 1
+    return out
+
 # ---------- 主分析 ----------
 def analyze(text: str):
     text = text.strip()
@@ -277,6 +390,33 @@ def analyze(text: str):
         cur = {"tokens": [i], "kind": cur_kind}
         units.append(cur)
 
+    # 2b. 複合文型：重新分組
+    pats = match_patterns(fs)
+    if pats:
+        in_pat = {}
+        for a, b, canon in pats:
+            for i in range(a, b):
+                in_pat[i] = (a, canon)
+        owner = {}
+        for ui, u in enumerate(units):
+            for i in u["tokens"]:
+                owner[i] = ui
+        new_units, i = [], 0
+        while i < len(fs):
+            if i in in_pat:
+                a, canon = in_pat[i]
+                toks = [k for k in range(i, len(fs)) if in_pat.get(k, (None,))[0] == a]
+                new_units.append({"tokens": toks, "kind": "grammar", "canon": canon})
+                i = toks[-1] + 1
+                continue
+            ui = owner[i]
+            toks = []
+            while i < len(fs) and i not in in_pat and owner[i] == ui:
+                toks.append(i); i += 1
+            kind = units[ui]["kind"] if toks[0] == units[ui]["tokens"][0] else kind_of(fs[toks[0]])
+            new_units.append({"tokens": toks, "kind": kind})
+        units = new_units
+
     out_units = []
     for u in units:
         toks = [fs[i] for i in u["tokens"]]
@@ -299,7 +439,7 @@ def analyze(text: str):
         for i in toks:
             if unit_of.get(i) is not None and unit_of[i] not in uis:
                 uis.append(unit_of[i])
-        content = [ui for ui in uis if out_units[ui].get("kind") not in ("particle", "symbol")
+        content = [ui for ui in uis if out_units[ui].get("kind") not in ("particle", "symbol", "grammar")
                    and not out_units[ui].get("pos", "").startswith("助動詞")]
         if len(content) == 1:
             ui = content[0]
@@ -325,16 +465,20 @@ def build_unit(toks, u, phrase_id, prev=None):
     unit = {
         "surface": surface,
         "kind": kind,
-        "pos": head["pos"] + ("・" + head["pos_group1"] if head["pos_group1"] != "*" else ""),
+        "pos": friendly_pos(head, kind),
         "phrase": phrase_id[u["tokens"][0]],
         "clickable": clickable,
         "pron": kata2hira(clean_pron("".join(t["pron"] for t in toks))),
     }
+    if kind == "grammar":
+        unit.update({"clickable": True, "lemma": "〜" + u["canon"], "lemma_reading": unit["pron"], "pos": "文型",
+                     "jlpt": GRAMMAR_LEVEL.get(u["canon"])})
+        return unit
     if not clickable:
         return unit
     if kind == "particle":
         unit.update({"lemma": surface, "lemma_reading": unit["pron"],
-                     "pos": "助詞" + ("・" + head["pos_group1"] if head["pos_group1"] != "*" else "")})
+                     "pos": "助詞"})
         return unit
     if kind == "verb" and prev and prev["string"] in ("に", "と") and surface in GRAMMAR:
         g = GRAMMAR[surface]
@@ -360,6 +504,28 @@ def build_unit(toks, u, phrase_id, prev=None):
     unit["lemma"] = lemma
     unit["lemma_reading"] = lread
 
+    # 使用頻率
+    fi = freq_info(lemma, head["string"] if kind in ("verb", "adj") else None)
+    if fi:
+        unit["freq"] = fi
+
+    # 自動詞／他動詞＋對應
+    vlemma = lemma[:-2] if kind == "nounverb" else lemma
+    if kind in ("verb", "nounverb") and kind == "verb":
+        t = TRANS.get(lemma)
+        pr0 = PAIRS.get(lemma)
+        if t == "both" and pr0:
+            t = "vt" if pr0[1] == "vi" else "vi"
+        if t:
+            unit["pos"] = f"動詞（{TRANS_LABEL[t]}）"
+        pr = PAIRS.get(lemma)
+        if pr:
+            pw, ptype = pr
+            pd = dict_accent(pw, None)
+            unit["pair"] = {"word": pw, "type": TRANS_LABEL.get(ptype, ptype),
+                            "reading": pd[0]["reading"] if pd else "",
+                            "accent": pd[0]["accents"][0]["n"] if pd and pd[0]["accents"] else None}
+
     # 專有名詞
     if head["pos_group1"] == "固有名詞":
         unit["proper"] = PROPER.get(head["pos_group2"], "專有名詞")
@@ -373,6 +539,12 @@ def build_unit(toks, u, phrase_id, prev=None):
         if o:
             unit["lemma_accent"] = {"source": "rule", "entries": [
                 {"reading": o["kana"], "accents": [{"n": o["n"], "note": ""}]}]}
+
+    # 同音詞
+    if kind in ("noun", "verb", "adj", "nounverb", "other", "prefix") and lread:
+        hp = homophones(lemma, lread)
+        if hp:
+            unit["homophones"] = hp
 
     # 變形鏈
     if kind in ("verb", "adj", "nounverb") and len(toks) > 1:

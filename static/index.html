@@ -45,7 +45,9 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 
 /* 重音線 */
 .mo{display:inline-block;padding:2px 0 0;margin:0;border-top:2px solid transparent;position:relative}
+.mo{border-bottom:2px solid transparent}
 .mo.h{border-top-color:var(--pitch)}
+.mo.l{border-bottom-color:var(--pitch)}
 .mo.drop{box-shadow:inset -2px 0 0 0 var(--pitch)}
 .mo.rise{box-shadow:inset 2px 0 0 0 var(--pitch)}
 .mo.drop.rise{box-shadow:inset 2px 0 0 0 var(--pitch),inset -2px 0 0 0 var(--pitch)}
@@ -80,7 +82,34 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:r 1s linear infinite;vertical-align:-2px}
 @keyframes r{to{transform:rotate(360deg)}}
 .err{color:#dc2626;font-size:14px}
+.form{color:var(--sub);font-size:15px;margin-top:2px}
+.form .jaf{font-family:"Shippori Mincho",serif;color:var(--ink)}
+.form .say{font-size:15px}
+.pairlink{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent)}
+.freq{display:inline-flex;align-items:center;gap:6px;margin-left:4px}
+.tag.jlpt{color:#fff;background:var(--ink)}
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px}
+.tag.reg{color:var(--ink);background:var(--chip);font-size:13px;padding:3px 10px}
+.stars{color:var(--accent);letter-spacing:2px;font-size:16px}
+.stars .off{color:var(--line)}
+.say{background:none;padding:2px 6px;font-size:18px;vertical-align:middle}
+.say:active{opacity:.5}
 #trans{background:var(--card);border-radius:14px;padding:14px 16px;margin:6px 0 16px;font-size:17px}
+#struct .card2{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+#struct .lab{font-size:12px;color:var(--sub);margin-bottom:6px;letter-spacing:.05em}
+#struct .skel{font-size:19px;margin-bottom:2px}
+#struct .part{padding:8px 0;border-top:1px solid var(--line)}
+#struct .part:first-of-type{border-top:0}
+#struct .role{color:#fff;font-size:12px;border-radius:999px;padding:1px 8px;margin-right:8px;vertical-align:2px}
+#struct .ptext{font-size:18px}
+#struct .pnote{font-size:14px;color:var(--sub);margin-top:2px}
+.jaf{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif}
+.tok.seen{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:6px}
+.homo{display:flex;flex-wrap:wrap;gap:6px}
+.homo a{background:var(--chip);border-radius:8px;padding:3px 10px;text-decoration:none;color:var(--ink);font-size:16px}
+.homo a .num{width:auto;height:auto;min-width:18px;line-height:18px;font-size:11px;margin:0 0 0 6px}
+.homo a.diff{outline:1.5px solid var(--accent)}
+.seencnt{font-size:13px;color:var(--accent);margin-top:6px}
 #trans .lab{font-size:12px;color:var(--sub);margin-bottom:6px;letter-spacing:.05em}
 .list .item{background:var(--card);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer}
 .list .item .s{color:var(--sub);font-size:13px}
@@ -106,6 +135,19 @@ button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;
 <script>
 const $ = s => document.querySelector(s);
 const main = $('#main'), sheet = $('#sheet'), body = $('#sheetBody');
+// ---------- 朗讀 ----------
+function speak(text, rate=0.9){
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP'; u.rate = rate;
+    const v = speechSynthesis.getVoices().find(v => v.lang === 'ja-JP' && /Kyoko|O-ren|Otoya|Hattori|Google/.test(v.name))
+           || speechSynthesis.getVoices().find(v => v.lang === 'ja-JP');
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch(e){ alert('此裝置不支援朗讀。') }
+}
+try { speechSynthesis.getVoices() } catch(e){}
 const LS = {
   get(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch(e){ return d } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
@@ -134,7 +176,7 @@ function pitchHTML(kana, n, cls=''){
   let out = '';
   m.forEach((x,i)=>{
     const c = ['mo'];
-    if (h[i]) c.push('h');
+    c.push(h[i] ? 'h' : 'l');
     if (h[i] && i>0 && !h[i-1]) c.push('rise');
     if (h[i] && n>0 && i===n-1) c.push('drop');
     out += `<span class="${c.join(' ')}">${esc(x)}</span>`;
@@ -194,10 +236,10 @@ async function run(text){
     const lines = await Promise.all(parts.map(p => api('/api/analyze?text=' + encodeURIComponent(p))));
     current = { text, lines };
     render();
-    loadTrans();
     // 只複製一個詞：直接彈出解釋卡
     const picks = [];
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' && u.kind !== 'particle' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
+    if (picks.length !== 1) loadTrans(); else { const tb = $('#trans'); if (tb) tb.remove() }
     if (picks.length === 1) {
       const [li, ui] = picks[0];
       main.querySelectorAll(`.tok[data-l="${li}"][data-u="${ui}"]`).forEach(x=>x.classList.add('on'));
@@ -211,6 +253,7 @@ async function run(text){
 function render(){
   
   let html = '';
+  const counts = LS.get('jl_counts', {});
   current.lines.forEach((ln, li) => {
     html += '<div class="line">';
     // 依重音句分組
@@ -223,14 +266,15 @@ function render(){
       while (i < T.length && T[i].p === p){
         const u = ln.units[T[i].u];
         const ck = u && u.clickable;
-        surf += `<span class="tok${ck?' click':''}" data-l="${li}" data-u="${T[i].u}">${esc(T[i].s)}</span>`;
+        const seen = ck && u.kind !== 'particle' && (counts[u.lemma]||0) >= 1;
+        surf += `<span class="tok${ck?' click':''}${seen?' seen':''}" data-l="${li}" data-u="${T[i].u}">${esc(T[i].s)}</span>`;
         i++;
       }
       html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>`;
     }
     html += '</div>';
   });
-  html += `<div id="trans"></div>
+  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button></div><div id="struct"></div><div id="trans"></div>
            <div class="row"><button id="bEdit">修改文字</button></div>`;
   main.innerHTML = html;
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
@@ -241,17 +285,29 @@ function render(){
     openUnit(+t.dataset.l, +t.dataset.u);
   };
   $('#bEdit').onclick = () => showInput(current.text);
+  $('#bSay').onclick = () => speak(current.text);
+  $('#bStruct').onclick = loadStruct;
 }
 
 // ---------- 卡片 ----------
 function srcTag(s){ return s==='dict' ? '<span class="tag dict">辭典</span>' : '<span class="tag rule">推算</span>' }
 
+function bumpCount(lemma){
+  const c = LS.get('jl_counts', {}); c[lemma] = (c[lemma]||0) + 1; LS.set('jl_counts', c); return c[lemma];
+}
 function openUnit(li, ui){
   const ln = current.lines[li], u = ln.units[ui];
+  const seenN = (u.kind === 'particle') ? 0 : bumpCount(u.lemma);
   const sentence = ln.text;
-  let h = `<div class="lemma">${esc(u.lemma)}</div>
-    <div class="reading">${esc(u.lemma_reading)}${u.surface!==u.lemma?`　・　句中：${esc(u.surface)}`:''}</div>
-    <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}</div>`;
+  const isKanaTitle = u.lemma_reading === u.lemma || u.kind === 'grammar' || u.kind === 'particle';
+  const showForm = u.surface !== u.lemma && !['grammar','particle'].includes(u.kind);
+  const stars = u.freq ? `<span class="stars" title="使用頻率（wordfreq 語料統計）">${'★'.repeat(u.freq.stars)}<span class="off">${'★'.repeat(5-u.freq.stars)}</span></span>` : '';
+  let h = `<div class="lemma">${esc(u.lemma)} <button class="say" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀">🔊</button></div>
+    ${isKanaTitle ? '' : `<div class="reading">${esc(u.lemma_reading)}</div>`}
+    ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say" data-say="${esc(u.surface)}" title="朗讀本句形">🔊</button></div>` : ''}
+    ${u.pair ? `<div class="form">對應${esc(u.pair.type)}：<a href="#" class="pairlink jaf" data-w="${esc(u.pair.word)}">${esc(u.pair.word)}</a>${u.pair.reading?`（${esc(u.pair.reading)}）`:''}</div>` : ''}
+    ${seenN >= 2 ? `<div class="seencnt">已查過 ${seenN} 次${seenN>=3 && !LS.get('jl_words',[]).some(w=>w.lemma===u.lemma) ? '，建議加入單字簿' : ''}</div>` : ''}
+    <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.jlpt?`<span class="tag jlpt">JLPT ${esc(u.jlpt)}</span>`:''}${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}${stars?`<span class="freq">${stars}<span class="hint" style="font-size:11px">使用頻率</span></span>`:''}</div>`;
 
   // 重音
   if (u.kind !== 'grammar' && u.kind !== 'particle'){
@@ -280,6 +336,15 @@ function openUnit(li, ui){
     h += '</div>';
   }
 
+  // 同音詞
+  if (u.homophones && u.homophones.length){
+    const mine = u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n) : [];
+    h += '<div class="sec"><h3>同音詞（讀音相同，重音可能不同）</h3><div class="homo">' + u.homophones.map(x => {
+      const diff = !x.accents.some(n => mine.includes(n));
+      return `<a href="#" class="homolink jaf${diff?' diff':''}" data-w="${esc(x.word)}">${esc(x.word)}${x.accents.map(n=>`<span class="num">${n}</span>`).join('')}</a>`;
+    }).join('') + '</div><p class="hint" style="font-size:12px;margin:6px 0 0">橙框＝重音與本詞不同</p></div>';
+  }
+
   // 變形
   if (u.chain && u.chain.length > 1){
     h += '<div class="sec"><h3>變形分析</h3><div class="chain">';
@@ -289,11 +354,25 @@ function openUnit(li, ui){
 
   // AI
   h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成中…</p></div>
-        <div class="row"><button id="bSave">★ 加入單字簿</button></div>`;
+        <div class="row"><button id="bSave">★ 加入單字簿</button><button id="bReport">重音有誤</button></div>`;
   body.innerHTML = h;
+  body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); run(a.dataset.w) });
+  body.querySelectorAll('.pairlink').forEach(a => a.onclick = ev => { ev.preventDefault(); run(a.dataset.w) });
+  body.querySelectorAll('.say').forEach(b => b.onclick = ev => { ev.stopPropagation(); speak(b.dataset.say) });
   sheet.classList.add('open');
   sheet.scrollTop = 0;
   $('#bSave').onclick = () => saveWord(u, sentence);
+  $('#bReport').onclick = () => {
+    const note = prompt('正確重音是？（可留空，例如：0）', '');
+    if (note === null) return;
+    const reps = LS.get('jl_reports', []);
+    const shown = (u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n).join('/') : '-')
+                + (u.form_accent ? ' 本句形' + u.form_accent.segments.map(s=>s.n).join('/') : '');
+    const ph = ln.phrases.find(p => p.id === u.phrase);
+    reps.unshift({ lemma:u.lemma, surface:u.surface, reading:u.lemma_reading, shown, line: ph ? ph.accent : '', correct: note.trim(), sentence, t: Date.now() });
+    LS.set('jl_reports', reps);
+    $('#bReport').textContent = '✓ 已記錄';
+  };
   loadAI(u, sentence);
 }
 
@@ -313,7 +392,12 @@ async function loadAI(u, sentence){
     u._ai = r;
     let h = '<h3>解釋</h3>';
     if (r.context_zh) h += `<div class="ctx">${esc(r.context_zh)}</div>`;
-    if (r.ja && r.ja.length) h += `<p class="hint" style="margin-top:10px">日文</p><ul>${(Array.isArray(r.ja)?r.ja:[r.ja]).map(x=>`<li class="ja">${esc(x)}</li>`).join('')}</ul>`;
+    if (r.register) {
+      const map = {'書き言葉':'書面語','話し言葉':'口語','兩者':'通用','両者':'通用'};
+      h += `<div class="meta"><span class="tag reg">${esc(map[r.register] || r.register)}</span></div>`;
+    }
+    if (r.nuance) h += `<p class="hint" style="margin-top:10px">語感</p><p>${esc(r.nuance)}</p>`;
+    if (r.uses && r.uses.length) h += `<p class="hint" style="margin-top:10px">主要用法</p><ul>${r.uses.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
     if (r.zh) h += `<p class="hint">中文</p><p>${esc(r.zh)}</p>`;
     if (r.note) h += `<p class="hint">用法</p><p>${esc(r.note)}</p>`;
     if (r.example && r.example.ja) h += `<p class="hint">例句</p><p><span class="ja">${esc(r.example.ja)}</span><br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
@@ -354,6 +438,20 @@ function showList(){
      + '<div class="row"><button id="bExport">匯出（CSV，可匯入 Anki）</button></div>'
     : '<p class="hint">尚未加入生字。查字時按「★ 加入單字簿」即可。</p>';
   main.onclick = e => { const it = e.target.closest('.item'); if (it) run(words[+it.dataset.i].sentence) };
+  const reps = LS.get('jl_reports', []);
+  if (reps.length) {
+    const sec = document.createElement('div');
+    sec.innerHTML = `<h3 class="hint" style="margin-top:28px">重音報錯（${reps.length}）</h3>
+      <div class="list">${reps.map(r=>`<div class="item"><b>${esc(r.lemma)}</b>　${esc(r.reading)}　顯示：${esc(r.shown)}　句中：${esc(r.line)}${r.correct?`　正確：${esc(r.correct)}`:''}<div class="s">${esc(r.sentence)}</div></div>`).join('')}</div>
+      <div class="row"><button id="bCopyRep">複製報錯清單</button><button id="bClrRep">清除報錯</button></div>`;
+    main.appendChild(sec);
+    $('#bCopyRep').onclick = async ev => {
+      ev.stopPropagation();
+      const txt = reps.map(r => `${r.lemma}（${r.reading}）｜句中「${r.surface}」｜顯示 ${r.shown}｜句中 ${r.line}｜正確 ${r.correct||'?'}｜${r.sentence}`).join('\n');
+      try { await navigator.clipboard.writeText(txt); $('#bCopyRep').textContent = '✓ 已複製' } catch(e){ prompt('請複製以下內容：', txt) }
+    };
+    $('#bClrRep').onclick = ev => { ev.stopPropagation(); if (confirm('確定清除所有報錯？')) { LS.set('jl_reports', []); showList() } };
+  }
   const be = $('#bExport');
   if (be) be.onclick = () => {
     const q = s => '"' + String(s??'').replace(/"/g,'""') + '"';
@@ -362,6 +460,21 @@ function showList(){
     a.href = URL.createObjectURL(new Blob(['﻿'+csv], {type:'text/csv'}));
     a.download = 'tango.csv'; a.click();
   };
+}
+
+// ---------- 拆解句子 ----------
+const ROLE_COLOR = {'主語':'#3b6ea5','賓語':'#5d7f3a','述語':'#e8501f','修飾':'#8a6d3b','補充':'#7d7b76','連接':'#7d7b76','時間地點':'#6a5a8c','話題':'#3b6ea5'};
+async function loadStruct(){
+  const box = $('#struct'); if (!box) return;
+  if (!token()){ box.innerHTML = '<p class="err">請先設定通行碼。</p>'; return }
+  box.innerHTML = '<div class="card2"><span class="hint"><span class="spin"></span> 拆解中…</span></div>';
+  try {
+    const r = await api('/api/structure', { sentence: current.text });
+    const parts = (r.parts||[]).map(p => `<div class="part"><span class="role" style="background:${ROLE_COLOR[p.role]||'#7d7b76'}">${esc(p.role)}</span><span class="jaf ptext">${esc(p.text)}</span><div class="pnote">${esc(p.note)}</div></div>`).join('');
+    box.innerHTML = `<div class="card2"><div class="lab">句子骨幹</div><div class="jaf skel">${esc(r.skeleton||'')}</div><div class="hint">${esc(r.skeleton_zh||'')}</div>
+      <div class="lab" style="margin-top:14px">結構</div>${parts}${r.tip?`<div class="lab" style="margin-top:12px">閱讀竅門</div><div>${esc(r.tip)}</div>`:''}</div>`;
+    $('#bStruct').textContent = '✓ 已拆解';
+  } catch(e){ box.innerHTML = `<div class="card2 err">${esc(e.message)}</div>` }
 }
 
 // ---------- 整句翻譯（自動）----------

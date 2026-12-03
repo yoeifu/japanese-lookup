@@ -2,3 +2,4 @@ pyopenjtalk==0.4.1
 fastapi
 uvicorn[standard]
 httpx
+wordfreq
