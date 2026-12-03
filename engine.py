@@ -1,6 +1,7 @@
 """日語分析引擎：分詞、辭書形、變形分析、重音（字典＋規則推算）。"""
 import os
 import re
+import json as _json_mod
 from functools import lru_cache
 
 import math
@@ -70,24 +71,55 @@ BY_READING = {}
 for _w, _lst in ACC.items():
     for _r, _a in _lst:
         _h = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in _r)
-        BY_READING.setdefault(_h, []).append((_w, _a))
+        BY_READING.setdefault((_w, _h), _a)
+
+# 同音詞索引（JMdict）：每個讀音 → 詞條（同一詞條嘅不同寫法唔算同音詞）
+try:
+    HOMO = _json_mod.load(open(os.path.join(os.path.dirname(__file__), "data", "homo.json"), encoding="utf-8"))
+except Exception:
+    HOMO = {}
+
+
+def _f(w):
+    try:
+        return _FREQ.get(w, 0) if _FREQ else 0
+    except Exception:
+        return 0
+
+
+@lru_cache(maxsize=20000)
+def _default_read(w):
+    try:
+        return kata2hira("".join(f["read"] for f in feats(w)))
+    except Exception:
+        return ""
 
 
 def homophones(word, reading_hira, limit=8):
-    lst = BY_READING.get(reading_hira, [])
-    out, seen = [], set()
-    for w, a in lst:
-        if w == word or w in seen or w == reading_hira:
+    entries = HOMO.get(reading_hira, [])
+    cands = []
+    for e in entries:
+        head = None
+        for w in e["good"]:
+            if (w, reading_hira) in BY_READING:
+                head = w
+                break
+        cands.append((e, head))
+    mine = [i for i, (e, _) in enumerate(cands) if word in e["all"]]
+    if not mine and cands:
+        # 用假名寫或者寫法唔喺詞典：當最常用嗰個詞條係本詞
+        best = max(range(len(cands)), key=lambda i: max([_f(w) for w in cands[i][0]["good"]] + [0]))
+        mine = [best]
+    out = []
+    for i, (e, head) in enumerate(cands):
+        if i in mine or not head or head == word:
             continue
-        seen.add(w)
-        accs = parse_acc(a)
-        f = _FREQ.get(w, 0) if _FREQ else 1
-        if accs and f >= 3e-7:
-            out.append({"word": w, "accents": [x["n"] for x in accs]})
-    try:
-        out.sort(key=lambda x: -_FREQ.get(x["word"], 0))
-    except Exception:
-        pass
+        if _f(head) < 3e-7 or _default_read(head) != reading_hira:
+            continue
+        accs = parse_acc(BY_READING[(head, reading_hira)])
+        if accs:
+            out.append({"word": head, "accents": [x["n"] for x in accs]})
+    out.sort(key=lambda x: -_f(x["word"]))
     return out[:limit]
 
 
@@ -272,6 +304,33 @@ def suffix_rule(lemma, lread, pron_hira):
             pm = morae(pron_hira) if len(morae(pron_hira)) == len(morae(lread)) else morae(lread)
             return fix_special(pm, front), f"〜{suf}：前部最後一拍"
     return None
+
+
+ADJ_ENDS = ("くなかった", "くなければ", "くない", "くて", "かった", "ければ", "かろう", "く")
+
+
+def adj_rule(lemma_n, lemma_pron, form_pron):
+    """い形容詞變形重音（NHK）。回傳 (傳統讀法, 新式讀法或 None)。
+    起伏式：傳統係重音核向前移一拍（う\まい→う\まく），新式保留原位（うま\く）。
+    平板式：〜く 平板；〜くて／かった／ければ 喺語幹最後一拍降。"""
+    lm, m = morae(lemma_pron), morae(form_pron)
+    if lemma_n is None or len(lm) < 2 or lm[-1] != "い":
+        return None
+    stem = lm[:-1]
+    if len(m) <= len(stem) or any(a != b and "ー" not in (a, b) for a, b in zip(m, stem)):
+        return None
+    tail = "".join(m[len(stem):])
+    if tail not in ADJ_ENDS:
+        return None
+    if lemma_n == 0:
+        if tail == "く":
+            return (0, None)
+        if tail in ("くて", "かった", "ければ"):
+            return (fix_special(m, len(stem)), None)
+        return None
+    trad = fix_special(m, max(1, lemma_n - 1))
+    new = fix_special(m, min(lemma_n, len(stem)))
+    return (trad, new if new != trad else None)
 
 
 def te_rule(lemma_n, form_pron):
@@ -594,6 +653,16 @@ def build_unit(toks, u, phrase_id, prev=None):
     if kind in ("noun", "prefix") and la and not unit.get("suffix"):
         unit["display_acc"] = la["entries"][0]["accents"][0]["n"]
         unit["display_src"] = la["source"]
+    if kind == "adj" and la:
+        fa = unit.get("form_accent")
+        if fa and len(fa["segments"]) == 1:
+            r = adj_rule(la["entries"][0]["accents"][0]["n"], la["entries"][0]["reading"], fa["segments"][0]["kana"])
+            if r:
+                fa["segments"][0]["n"] = r[0]
+                if r[1] is not None:
+                    fa["segments"][0]["alt"] = r[1]
+                unit["display_acc"] = r[0]
+                unit["display_alt"] = r[1]
     if kind == "verb" and unit.get("chain") and len(unit["chain"]) == 2 and la:
         ln = la["entries"][0]["accents"][0]["n"]
         fa = unit.get("form_accent")

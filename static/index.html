@@ -106,7 +106,6 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 #struct .ptext{font-size:18px}
 #struct .pnote{font-size:14px;color:var(--sub);margin-top:2px}
 .jaf{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif}
-.tok.seen{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:6px}
 .homo{display:flex;flex-wrap:wrap;gap:6px}
 .homo a{background:var(--chip);border-radius:8px;padding:3px 10px;text-decoration:none;color:var(--ink);font-size:16px}
 .homo a .num{width:auto;height:auto;min-width:18px;line-height:18px;font-size:11px;margin:0 0 0 6px}
@@ -163,14 +162,8 @@ button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;
 const $ = s => document.querySelector(s);
 const main = $('#main'), sheet = $('#sheet'), body = $('#sheetBody');
 // ---------- 朗讀 ----------
-let ttsAzure = false, curAudio = null;
-fetch('/api/tts/status').then(r => r.json()).then(d => ttsAzure = d.azure).catch(()=>{});
-function playUrl(url){
-  try { if (curAudio) curAudio.pause() } catch(e){}
-  curAudio = new Audio(url); curAudio.play().catch(e => alert('無法播放：' + e.message));
-}
-function speak(text, rate=0.9){
-  if (ttsAzure && token()) { playUrl('/api/tts?engine=azure&rate=-10%25&k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(text)); return }
+let curAudio = null;
+function browserSpeak(text, rate=0.9){
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -181,8 +174,12 @@ function speak(text, rate=0.9){
     speechSynthesis.speak(u);
   } catch(e){ alert('此裝置不支援朗讀。') }
 }
-function speakAccent(text){
-  playUrl('/api/tts?engine=ojt&k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(text));
+function speak(text, rate=0.9){
+  try { if (curAudio) curAudio.pause() } catch(e){}
+  if (!token()) return browserSpeak(text, rate);
+  curAudio = new Audio('/api/tts?engine=azure&rate=-10%25&k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(text));
+  curAudio.onerror = () => browserSpeak(text, rate);
+  curAudio.play().catch(() => {});
 }
 try { speechSynthesis.getVoices() } catch(e){}
 const LS = {
@@ -337,7 +334,7 @@ function render(){
     }
     html += '</div>';
   });
-  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bSayAcc" style="font-size:15px;padding:4px 12px">重音示範</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button></div><div id="struct"></div><div id="trans"></div>
+  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button></div><div id="struct"></div><div id="trans"></div>
            <div class="row"><button id="bEdit">修改文字</button></div>`;
   main.innerHTML = html;
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
@@ -349,7 +346,6 @@ function render(){
   };
   $('#bEdit').onclick = () => showInput(current.text);
   $('#bSay').onclick = () => speak(current.text);
-  $('#bSayAcc').onclick = () => speakAccent(current.text);
   $('#bStruct').onclick = loadStruct;
 }
 
@@ -369,7 +365,7 @@ function openUnit(li, ui, oo={}){
   const isKanaTitle = u.lemma_reading === u.lemma || u.kind === 'grammar' || u.kind === 'particle';
   const showForm = u.surface !== u.lemma && !['grammar','particle'].includes(u.kind);
   const stars = u.freq ? `<span class="stars" title="使用頻率（wordfreq 語料統計）">${'★'.repeat(u.freq.stars)}<span class="off">${'★'.repeat(5-u.freq.stars)}</span></span>` : '';
-  let h = `${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)} <button class="say" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀">🔊</button><button class="sayacc" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}">重音示範</button></div>
+  let h = `${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)} <button class="say" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀">🔊</button></div>
     ${isKanaTitle ? '' : `<div class="reading">${esc(u.lemma_reading)}</div>`}
     ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say" data-say="${esc(u.surface)}" title="朗讀本句形">🔊</button></div>` : ''}
     ${u.pair ? `<div class="form">對應${esc(u.pair.type)}：<a href="#" class="pairlink jaf" data-w="${esc(u.pair.word)}">${esc(u.pair.word)}</a>${u.pair.reading?`（${esc(u.pair.reading)}）`:''}</div>` : ''}
@@ -397,6 +393,8 @@ function openUnit(li, ui, oo={}){
     if (u.form_accent){
       const segs = u.form_accent.segments;
       h += `<div class="acc-row"><span class="lab">本句形<br>${srcTag('rule')}</span>${segs.map(s=>pitchHTML(s.kana, s.n)).join('　')}</div>`;
+      if (segs.length===1 && segs[0].alt!=null)
+        h += `<div class="acc-row"><span class="lab">本句形<br><span class="hint" style="font-size:12px">新式讀法</span></span>${pitchHTML(segs[0].kana, segs[0].alt)}</div><p class="hint" style="font-size:12px;margin:2px 0 0">上為傳統（NHK）讀法；年輕一代多保留辭書形的重音位置。</p>`;
     }
     if (u.proper && u.lemma_accent && u.lemma_accent.source==='rule')
       h += '<p class="hint">人名及地名未收錄於重音辭典，以上為推算結果，可能有誤。</p>';
@@ -427,7 +425,6 @@ function openUnit(li, ui, oo={}){
   body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.pairlink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.say').forEach(b => b.onclick = ev => { ev.stopPropagation(); speak(b.dataset.say) });
-  body.querySelectorAll('.sayacc').forEach(b => b.onclick = ev => { ev.stopPropagation(); speakAccent(b.dataset.say) });
   sheet.classList.add('open');
   sheet.scrollTop = 0;
   $('#bSave').onclick = () => saveWord(u, sentence);
@@ -651,7 +648,7 @@ function renderExpress(){
     ${r.analysis ? accentLineHTML(r.analysis) : `<div class="exja jaf">${esc(r.ja)}</div>`}
     <p class="exnote">${esc(r.note||'')}</p><p class="hint" style="font-size:12px;margin:8px 0 0">點擊日文詞語可查看詞語卡</p>
     <div class="row" style="margin-top:12px">
-      <button id="exSay">🔊 朗讀</button><button id="exAcc">重音示範</button><button id="exRetry">其他說法</button>
+      <button id="exSay">🔊 朗讀</button><button id="exRetry">其他說法</button>
     </div></div>`;
   if (ex.cmp) {
     h += `<div class="excard"><div class="lab">其他場合對比（標示與上句不同之處）</div>` +
@@ -662,7 +659,6 @@ function renderExpress(){
   }
   $('#exOut').innerHTML = h;
   $('#exSay').onclick = () => speak(r.ja);
-  $('#exAcc').onclick = () => speakAccent(r.ja);
   $('#exOut').querySelectorAll('.exline .tok.click').forEach(t => t.onclick = () => {
     $('#exOut').querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on'));
     $('#exOut').querySelectorAll(`.tok[data-x="${t.dataset.x}"]`).forEach(x=>x.classList.add('on'));
