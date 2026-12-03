@@ -94,7 +94,8 @@ def ojt_alone(text: str):
     if any(f["chain_flag"] == 0 for f in fs[1:]):
         return None
     pron = clean_pron("".join(f["pron"] for f in fs))
-    return {"n": fs[0]["acc"], "kana": kata2hira(pron), "morae": len(morae(pron))}
+    k = kata2hira(pron)
+    return {"n": fix_special(morae(k), fs[0]["acc"]), "kana": k, "morae": len(morae(pron))}
 
 
 def ojt_phrases(text: str):
@@ -106,6 +107,8 @@ def ojt_phrases(text: str):
         if f["chain_flag"] != 1 or not segs:
             segs.append({"kana": "", "n": f["acc"]})
         segs[-1]["kana"] += kata2hira(clean_pron(f["pron"]))
+    for g in segs:
+        g["n"] = fix_special(morae(g["kana"]), g["n"])
     return segs
 
 
@@ -185,6 +188,57 @@ def kind_of(f):
     return "other"
 
 
+
+# ---------- 重音規則 ----------
+VOWEL_END = set("あかさたなはまやらわがざだばぱぁゃおこそとのほもよろごぞどぼぽぉょうくすつぬふむゆるぐずづぶぷぅゅ")
+
+
+def fix_special(m, n):
+    """重音核唔可以落喺特殊拍（ん・っ・ー・雙母音嘅い），要向前移。"""
+    while n and n > 1 and n <= len(m):
+        x = m[n - 1]
+        if x in ("ん", "ン", "っ", "ッ", "ー") or (x in ("い", "イ") and m[n - 2][-1] in VOWEL_END):
+            n -= 1
+        else:
+            break
+    return n
+
+
+# 接尾詞規則（只用於辭典冇收錄嘅詞）
+FLAT_SUFFIX = {"的": "てき", "表": "ひょう", "語": "ご", "製": "せい", "上": "じょう", "化": "か", "家": "か",
+               "帳": "ちょう", "場": "じょう", "品": "ひん", "課": "か", "色": "いろ", "戦": "せん", "性": "せい",
+               "病": "びょう", "系": "けい", "制": "せい", "選": "せん", "党": "とう", "用": "よう", "人": "にん",
+               "票": "ひょう", "屋": "や", "所": "しょ", "書": "しょ", "塔": "とう", "流": "りゅう", "体": "たい",
+               "法": "ほう", "線": "せん", "中": "ちゅう"}
+MIDHIGH_SUFFIX = {"員": "いん", "者": "しゃ", "内": "ない", "外": "がい", "学": "がく", "下": "か", "力": "りょく",
+                  "感": "かん", "期": "き", "面": "めん", "率": "りつ", "権": "けん", "省": "しょう", "視": "し",
+                  "令": "れい", "物": "ぶつ", "費": "ひ", "詞": "し"}
+
+
+def suffix_rule(lemma, lread, pron_hira):
+    """回傳 (n, 說明) 或 None。"""
+    if len(lemma) < 3 and not (len(lemma) == 2 and len(morae(lread)) >= 4):
+        return None
+    suf = lemma[-1]
+    for table, kind in ((FLAT_SUFFIX, "flat"), (MIDHIGH_SUFFIX, "mid")):
+        r = table.get(suf)
+        if r and lread.endswith(r) and len(morae(lread)) > len(morae(r)):
+            if kind == "flat":
+                return 0, f"〜{suf}＝平板"
+            front = len(morae(lread)) - len(morae(r))
+            pm = morae(pron_hira) if len(morae(pron_hira)) == len(morae(lread)) else morae(lread)
+            return fix_special(pm, front), f"〜{suf}：前部最後一拍"
+    return None
+
+
+def te_rule(lemma_n, form_pron):
+    """起伏式動詞 て／た形：重音核喺て／た之前兩拍（2拍動詞就喺前一拍）。"""
+    m = morae(form_pron)
+    if not lemma_n or len(m) < 2 or m[-1] not in ("て", "で", "た", "だ"):
+        return None
+    n = max(1, min(lemma_n, len(m) - 2))
+    return fix_special(m, n)
+
 # ---------- 主分析 ----------
 def analyze(text: str):
     text = text.strip()
@@ -207,12 +261,6 @@ def analyze(text: str):
         ph = phrases.setdefault(p, {"id": p, "acc": f["acc"], "pron": "", "tokens": []})
         ph["pron"] += clean_pron(f["pron"])
         ph["tokens"].append(i)
-    phrase_list = []
-    for p in sorted(phrases):
-        ph = phrases[p]
-        m = morae(kata2hira(ph["pron"]))
-        phrase_list.append({"id": p, "accent": ph["acc"], "morae": m})
-
     # 2. 查字單位
     units, cur, cur_kind = [], None, None
     for i, f in enumerate(fs):
@@ -239,6 +287,27 @@ def analyze(text: str):
     for ui, u in enumerate(units):
         for i in u["tokens"]:
             unit_of[i] = ui
+
+    # 3. 句子頂部重音：優先用辭典／規則，否則用推算（再修正特殊拍）
+    phrase_list = []
+    for p in sorted(phrases):
+        ph = phrases[p]
+        m = morae(kata2hira(ph["pron"]))
+        acc, src = fix_special(m, ph["acc"]), "rule"
+        toks = ph["tokens"]
+        uis = []
+        for i in toks:
+            if unit_of.get(i) is not None and unit_of[i] not in uis:
+                uis.append(unit_of[i])
+        content = [ui for ui in uis if out_units[ui].get("kind") not in ("particle", "symbol")
+                   and not out_units[ui].get("pos", "").startswith("助動詞")]
+        if len(content) == 1:
+            ui = content[0]
+            u, ut = out_units[ui], units[ui]["tokens"]
+            whole = ut[0] == toks[0] and all(i in toks for i in ut)
+            if whole and u.get("display_acc") is not None:
+                acc, src = u["display_acc"], u.get("display_src", "rule")
+        phrase_list.append({"id": p, "accent": acc, "morae": m, "src": src})
     tokens = [{"s": f["string"], "p": phrase_id[i], "u": unit_of.get(i)} for i, f in enumerate(fs)]
     return {"text": text, "phrases": phrase_list, "units": out_units, "tokens": tokens}
 
@@ -343,6 +412,24 @@ def build_unit(toks, u, phrase_id, prev=None):
                 if o:
                     unit["lemma_accent"] = {"source": "rule", "entries": [
                         {"reading": o["kana"], "accents": [{"n": o["n"], "note": ""}]}]}
+    if kind in ("noun", "prefix") and (not unit.get("lemma_accent") or unit["lemma_accent"]["source"] != "dict"):
+        core_pron = kata2hira(clean_pron("".join(t["pron"] for t in toks)))
+        r = suffix_rule(lemma, lread, core_pron)
+        if r:
+            unit["lemma_accent"] = {"source": "rule", "entries": [
+                {"reading": lread, "accents": [{"n": r[0], "note": r[1]}]}]}
+    la = unit.get("lemma_accent")
+    if kind in ("noun", "prefix") and la and not unit.get("suffix"):
+        unit["display_acc"] = la["entries"][0]["accents"][0]["n"]
+        unit["display_src"] = la["source"]
+    if kind == "verb" and unit.get("chain") and len(unit["chain"]) == 2 and la:
+        ln = la["entries"][0]["accents"][0]["n"]
+        fa = unit.get("form_accent")
+        if fa and len(fa["segments"]) == 1:
+            n = te_rule(ln, fa["segments"][0]["kana"])
+            if n is not None:
+                fa["segments"][0]["n"] = n
+                unit["display_acc"] = n
     return unit
 
 

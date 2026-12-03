@@ -214,7 +214,7 @@ function render(){
     }
     html += '</div>';
   });
-  html += `<p class="legend">上面嘅線＝高音，線向下折嘅位＝重音核。數字＝重音型（0＝平板）。句中重音已計入助詞同連讀變化，屬規則推算。</p>
+  html += `<p class="legend">上面嘅線＝高音，線向下折嘅位＝重音核。數字＝重音型（0＝平板）。句中重音：單詞優先用辭典數值，變形同複合詞按規則推算，可能有誤。</p>
            <div class="row"><button id="bEdit">修改文字</button></div>`;
   main.innerHTML = html;
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
