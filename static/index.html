@@ -126,6 +126,7 @@ button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;
 <body>
 <header>
   <h1 id="title"><img src="/static/logo.png" alt="J" class="logo"></h1>
+  <button id="bBack" style="display:none">← 返回</button>
   <button id="bList">單字簿</button>
   <button id="bNew" class="key">＋</button>
 </header>
@@ -222,7 +223,27 @@ function showInput(prefill=''){
 }
 
 // ---------- 畫面：分析結果 ----------
-async function run(text){
+// ---------- 返回 ----------
+const navStack = [];
+let openState = null;   // 目前打開的卡片 {li, ui}
+function navigate(text){
+  navStack.push({ text: current.text, open: openState, scroll: window.scrollY });
+  $('#bBack').style.display = '';
+  run(text);
+}
+async function goBack(){
+  const st = navStack.pop();
+  if (!navStack.length) $('#bBack').style.display = 'none';
+  if (!st) return;
+  await run(st.text, { noAutoOpen: true });
+  window.scrollTo(0, st.scroll || 0);
+  if (st.open && current.lines[st.open.li]) {
+    main.querySelectorAll(`.tok[data-l="${st.open.li}"][data-u="${st.open.ui}"]`).forEach(x=>x.classList.add('on'));
+    openUnit(st.open.li, st.open.ui, { noCount: true });
+  }
+}
+
+async function run(text, opts={}){
   text = (text||'').trim();
   if (!text) return;
   closeSheet();
@@ -240,7 +261,7 @@ async function run(text){
     const picks = [];
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' && u.kind !== 'particle' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
     if (picks.length !== 1) loadTrans(); else { const tb = $('#trans'); if (tb) tb.remove() }
-    if (picks.length === 1) {
+    if (picks.length === 1 && !opts.noAutoOpen) {
       const [li, ui] = picks[0];
       main.querySelectorAll(`.tok[data-l="${li}"][data-u="${ui}"]`).forEach(x=>x.classList.add('on'));
       openUnit(li, ui);
@@ -295,9 +316,10 @@ function srcTag(s){ return s==='dict' ? '<span class="tag dict">辭典</span>' :
 function bumpCount(lemma){
   const c = LS.get('jl_counts', {}); c[lemma] = (c[lemma]||0) + 1; LS.set('jl_counts', c); return c[lemma];
 }
-function openUnit(li, ui){
+function openUnit(li, ui, oo={}){
+  openState = { li, ui };
   const ln = current.lines[li], u = ln.units[ui];
-  const seenN = (u.kind === 'particle') ? 0 : bumpCount(u.lemma);
+  const seenN = (u.kind === 'particle') ? 0 : (oo.noCount ? (LS.get('jl_counts',{})[u.lemma]||0) : bumpCount(u.lemma));
   const sentence = ln.text;
   const isKanaTitle = u.lemma_reading === u.lemma || u.kind === 'grammar' || u.kind === 'particle';
   const showForm = u.surface !== u.lemma && !['grammar','particle'].includes(u.kind);
@@ -356,8 +378,8 @@ function openUnit(li, ui){
   h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成中…</p></div>
         <div class="row"><button id="bSave">★ 加入單字簿</button><button id="bReport">重音有誤</button></div>`;
   body.innerHTML = h;
-  body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); run(a.dataset.w) });
-  body.querySelectorAll('.pairlink').forEach(a => a.onclick = ev => { ev.preventDefault(); run(a.dataset.w) });
+  body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
+  body.querySelectorAll('.pairlink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.say').forEach(b => b.onclick = ev => { ev.stopPropagation(); speak(b.dataset.say) });
   sheet.classList.add('open');
   sheet.scrollTop = 0;
@@ -409,7 +431,7 @@ async function loadAI(u, sentence){
   }
 }
 
-function closeSheet(){ sheet.classList.remove('open'); main.querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on')) }
+function closeSheet(){ openState = null; sheet.classList.remove('open'); main.querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on')) }
 // 點擊卡片以外地方收起
 document.addEventListener('click', e => {
   if (sheet.classList.contains('open') && !sheet.contains(e.target) && !e.target.closest('.tok.click')) closeSheet();
@@ -437,7 +459,7 @@ function showList(){
      <div>${esc(w.meaning)}</div><div class="s">${esc(w.sentence)}</div></div>`).join('') + '</div>'
      + '<div class="row"><button id="bExport">匯出（CSV，可匯入 Anki）</button></div>'
     : '<p class="hint">尚未加入生字。查字時按「★ 加入單字簿」即可。</p>';
-  main.onclick = e => { const it = e.target.closest('.item'); if (it) run(words[+it.dataset.i].sentence) };
+  main.onclick = e => { const it = e.target.closest('.item'); if (it) navigate(words[+it.dataset.i].sentence) };
   const reps = LS.get('jl_reports', []);
   if (reps.length) {
     const sec = document.createElement('div');
@@ -496,6 +518,7 @@ function showTrans(r){
   box.innerHTML = `<div class="lab">中文翻譯</div><div>${esc(r.translation||'')}</div>${r.note?`<p class="hint" style="margin:8px 0 0">${esc(r.note)}</p>`:''}`;
 }
 $('#bList').onclick = showList;
+$('#bBack').onclick = goBack;
 $('#bNew').onclick = () => { closeSheet(); showInput() };
 
 // ---------- 啟動 ----------
