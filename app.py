@@ -768,3 +768,62 @@ async def ambig_eval(req: Request, n: int = 0):
         "per_word": {w: {"all": acc(v), "high": acc([r for r in v if r["conf"] == "high"])} for w, v in per.items()},
         "wrong": [r for r in res if r["ai"] != r["gold"]],
     }
+
+
+# ---------- 朗讀＋逐字時間（卡拉 OK 高亮用） ----------
+_timed = OrderedDict()
+
+
+def _azure_timed(text: str, rate: str):
+    import azure.cognitiveservices.speech as speechsdk
+    from xml.sax.saxutils import escape
+    cfg = speechsdk.SpeechConfig(subscription=AZURE_KEY, region=AZURE_REGION)
+    cfg.set_speech_synthesis_output_format(speechsdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3)
+    syn = speechsdk.SpeechSynthesizer(speech_config=cfg, audio_config=None)
+    marks = []
+
+    def wb(evt):
+        if str(evt.boundary_type).endswith("Word"):
+            marks.append({"text": evt.text, "t": evt.audio_offset / 10000.0,
+                          "d": evt.duration.total_seconds() * 1000.0})
+    syn.synthesis_word_boundary.connect(wb)
+    ssml = (f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="ja-JP"><voice name="{AZURE_VOICE}">'
+            f'<prosody rate="{escape(rate)}">{escape(text)}</prosody></voice></speak>')
+    res = syn.speak_ssml_async(ssml).get()
+    if res.reason != speechsdk.ResultReason.SynthesizingAudioCompleted:
+        raise RuntimeError("synthesis failed")
+    # 把每個詞對回原文位置
+    pos = 0
+    for mk in marks:
+        i = text.find(mk["text"], pos)
+        if i >= 0:
+            mk["s"], mk["e"] = i, i + len(mk["text"])
+            pos = mk["e"]
+    return res.audio_data, [m for m in marks if "s" in m]
+
+
+@app.get("/api/tts_timed")
+async def tts_timed(text: str, k: str = "", rate: str = "-10%"):
+    import asyncio, base64
+    if ACCESS_TOKEN and k != ACCESS_TOKEN:
+        raise HTTPException(401, "通行碼不正確")
+    text = text.strip()[:400]
+    if not text:
+        raise HTTPException(400, "沒有文字")
+    key = (text, rate)
+    if key not in _timed:
+        if os.environ.get("MOCK_AI"):
+            n = len(text); marks = [{"text": text[i], "t": i * 180.0, "d": 170.0, "s": i, "e": i + 1} for i in range(n)]
+            _timed[key] = (b"", marks)
+        else:
+            if not (AZURE_KEY and AZURE_REGION):
+                raise HTTPException(400, "伺服器尚未設定 Azure 語音")
+            try:
+                data, marks = await asyncio.to_thread(_azure_timed, text, rate)
+            except Exception as e:
+                raise HTTPException(502, f"Azure 語音錯誤：{e}")
+            _timed[key] = (data, marks)
+        if len(_timed) > 100:
+            _timed.popitem(last=False)
+    data, marks = _timed[key]
+    return {"audio": base64.b64encode(data).decode(), "marks": marks}

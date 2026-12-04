@@ -208,6 +208,8 @@ textarea,input{border-radius:4px!important;background:#f7f7f5!important;border:1
 .tabbar div b svg{width:20px;height:20px}
 #trans{border-radius:4px}
 .nb{display:inline-flex;align-items:flex-end;white-space:nowrap}
+.mo{transition:color .12s}
+.mo.sung{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -242,7 +244,7 @@ const ICON = {"play": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fil
 function setSay(btn, st){ if (!btn) return; if (btn.classList.contains('ibtn')){ const l = btn.parentNode.querySelector('.iblab'); if (l) l.textContent = st==='pause' ? '暫停' : st==='play' ? '繼續' : '朗讀'; const d = btn.parentNode.querySelector('.led'); if (d) d.classList.toggle('on', st==='pause'); return } else btn.textContent = st==='pause' ? '⏸ 暫停' : st==='play' ? '▶ 繼續' : sayLabel }
 function toast(m){ let t = document.querySelector('.toast'); if (!t){ t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t) } t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('on'), 1600) }
 let sayBtn = null, sayText = '', sayLabel = '';
-function resetSayBtn(){ if (sayBtn) setSay(sayBtn, 'idle'); sayBtn = null; sayText = '' }
+function resetSayBtn(){ if (sayBtn) setSay(sayBtn, 'idle'); sayBtn = null; sayText = ''; if (typeof karaStop === 'function') karaStop() }
 function toggleSpeak(btn, text, label){
   if (sayBtn === btn && sayText === text){
     if (curAudio){
@@ -435,32 +437,77 @@ async function loadDisambig(){
   box.innerHTML = h + '</div>';
 }
 
+// ---------- 朗讀高亮（卡拉 OK） ----------
+let kara = null;
+function karaStop(){ if (kara){ cancelAnimationFrame(kara.raf); kara = null } document.querySelectorAll('.mo.sung').forEach(x=>x.classList.remove('sung')) }
+function karaStart(audio, marks){
+  karaStop();
+  const phs = [...main.querySelectorAll('.ph[data-s]')].map(el => {
+    const s = +el.dataset.s, e = +el.dataset.e;
+    const ms = marks.filter(m => m.s < e && m.e > s);
+    if (!ms.length) return null;
+    return { mo: [...el.querySelectorAll('.mo')], t0: Math.min(...ms.map(m=>m.t)), t1: Math.max(...ms.map(m=>m.t+m.d)) };
+  }).filter(Boolean);
+  const t0 = performance.now();
+  kara = { audio, phs };
+  const tick = () => {
+    if (!kara) return;
+    const t = (audio && isFinite(audio.duration) && audio.duration > 0) ? audio.currentTime * 1000 : (performance.now() - t0);
+    phs.forEach(p => {
+      const n = p.mo.length;
+      const k = t >= p.t1 ? n : t < p.t0 ? 0 : Math.ceil((t - p.t0) / Math.max(1, p.t1 - p.t0) * n);
+      p.mo.forEach((x,i) => x.classList.toggle('sung', i < k));
+    });
+    kara.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+async function sayTimed(btn){
+  if (sayBtn === btn && curAudio){ toggleSpeak(btn, current.text, '朗讀'); return }
+  resetSayBtn(); karaStop();
+  sayBtn = btn; sayText = current.text; sayLabel = '朗讀'; setSay(btn, 'pause');
+  try {
+    const r = await api('/api/tts_timed?k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(current.text));
+    try { if (curAudio) curAudio.pause() } catch(e){}
+    let a = null;
+    if (r.audio){ a = new Audio('data:audio/mpeg;base64,' + r.audio); curAudio = a; a.play().catch(()=>{}) } else { curAudio = null }
+    karaStart(a, r.marks || []);
+    const done = () => { karaStop(); resetSayBtn() };
+    if (a) a.onended = done; else setTimeout(done, Math.max(...(r.marks||[{t:0,d:0}]).map(m=>m.t+m.d)) + 300);
+  } catch(e){ sayBtn = null; toggleSpeak(btn, current.text, '朗讀') }
+}
+
 function render(){
   
   let html = '';
   const counts = LS.get('jl_counts', {});
+  let gpos = 0;
   current.lines.forEach((ln, li) => {
     html += '<div class="line">';
     // 依重音句分組
     let i = 0; const T = ln.tokens; let lastPh = -1, openP = '';
+    const lbase = Math.max(0, current.text.indexOf(ln.text, gpos)); let cpos = 0; gpos = lbase + (ln.text||'').length;
+    const adv = s => { const k = (ln.text||'').indexOf(s, cpos); if (k >= 0) cpos = k + s.length; };
     while (i < T.length){
       const t = T[i];
       if (t.p === null){
+        adv(t.s);
         const pc = `<span class="punct">${esc(t.s)}</span>`;
         if (/^[「『（(〈《【［\[]+$/.test(t.s)) { openP += pc }
         else if (lastPh >= 0) { html = html.slice(0, lastPh) + `<span class="nb">${html.slice(lastPh)}${pc}</span>` }
         else html += pc;
         i++; continue }
       const p = t.p, ph = ln.phrases.find(x=>x.id===p);
-      let surf = '';
+      let surf = ''; let ps = -1;
       while (i < T.length && T[i].p === p){
+        const k0 = (ln.text||'').indexOf(T[i].s, cpos); if (ps < 0) ps = k0 >= 0 ? k0 : cpos; adv(T[i].s);
         const u = ln.units[T[i].u];
         const ck = u && u.clickable;
         const seen = ck && u.kind !== 'particle' && (counts[u.lemma]||0) >= 1;
         surf += `<span class="tok${ck?' click':''}${seen?' seen':''}" data-l="${li}" data-u="${T[i].u}">${esc(T[i].s)}</span>`;
         i++;
       }
-      lastPh = html.length; html += (openP ? `<span class="nb">${openP}` : '') + `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>` + (openP ? '</span>' : '');
+      lastPh = html.length; html += (openP ? `<span class="nb">${openP}` : '') + `<span class="ph" data-s="${lbase+ps}" data-e="${lbase+cpos}"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>` + (openP ? '</span>' : '');
       openP = '';
     }
     html += '</div>';
@@ -477,7 +524,7 @@ function render(){
     openUnit(+t.dataset.l, +t.dataset.u);
   };
   $('#bEdit').onclick = () => showInput(current.text);
-  $('#bSay').onclick = ev => toggleSpeak(ev.currentTarget, current.text, '朗讀');
+  $('#bSay').onclick = ev => sayTimed(ev.currentTarget);
   $('#bSaveSent').onclick = ev => { const tr = transCache[current.text]; savePhrase(current.text, '', tr ? tr.translation : '', current.text, ev.currentTarget) };
   $('#bStruct').onclick = loadStruct;
 }
