@@ -95,6 +95,86 @@ def _default_read(w):
         return ""
 
 
+def kanji_forms(lemma, reading_hira, limit=3):
+    """假名寫的詞：列出可能的漢字寫法（按詞頻排序）。"""
+    if not lemma or re.search(r"[一-鿿々]", lemma):
+        return []
+    out = []
+    ents = HOMO.get(reading_hira, [])
+    for e in ents:
+        head = e["good"][0] if e["good"] else None
+        if head and (len(ents) == 1 or _f(head) >= 1e-7) and head not in out:
+            out.append(head)
+    out.sort(key=lambda w: -_f(w))
+    return out[:limit]
+
+
+def script_usage(lemma, reading_hira):
+    """日本人寫這個詞時多用假名定漢字（wordfreq 詞頻比較）。"""
+    ents = HOMO.get(reading_hira, [])
+    if not ents:
+        return None
+    is_kana = not re.search(r"[一-鿿々]", lemma)
+    if is_kana:
+        mine = max(ents, key=lambda e: max([_f(w) for w in e["good"]] + [0]))
+    else:
+        cand = [e for e in ents if lemma in e["all"]]
+        if not cand:
+            return None
+        mine = cand[0]
+    heads = [max(e["good"], key=_f) for e in ents if e["good"]]
+    total = sum(_f(h) for h in heads)
+    kanji = max(mine["good"], key=_f) if mine["good"] else None
+    if not kanji or total <= 0:
+        return None
+    # 同讀音有其他常用詞時，假名寫法無法分辨，不計
+    if _f(kanji) / total < 0.8:
+        return None
+    a, b = _f(kanji), _f(reading_hira)
+    if a + b <= 0:
+        return None
+    kana_pct = round(b / (a + b) * 100)
+    label = "多寫假名" if kana_pct >= 70 else "多寫漢字" if kana_pct <= 30 else "假名漢字皆常見"
+    return {"label": label, "kana_pct": kana_pct, "kanji": kanji, "kana": reading_hira}
+
+
+@lru_cache(maxsize=50000)
+def orig_read(w):
+    try:
+        return kata2hira("".join(f["read"] for f in feats(w)))
+    except Exception:
+        return w
+
+
+import sqlite3 as _sqlite3
+_JM_GZ = os.path.join(os.path.dirname(__file__), "data", "jm.sqlite.gz")
+_JM_PATH = "/tmp/jm.sqlite"
+
+
+def _jm_ready():
+    """GitHub 網頁上載限 25MB，所以詞典以 gzip 存放，首次使用時解壓到 /tmp。"""
+    if not os.path.exists(_JM_PATH) and os.path.exists(_JM_GZ):
+        import gzip, shutil
+        with gzip.open(_JM_GZ, "rb") as a, open(_JM_PATH + ".part", "wb") as b:
+            shutil.copyfileobj(a, b)
+        os.replace(_JM_PATH + ".part", _JM_PATH)
+    return os.path.exists(_JM_PATH)
+
+
+@lru_cache(maxsize=20000)
+def jm_lookup(form):
+    """JMdict 詞義（英文），回傳 [(讀音, 解釋)]，最多 3 條。"""
+    try:
+        if not _jm_ready():
+            return []
+        con = _sqlite3.connect(f"file:{_JM_PATH}?mode=ro", uri=True)
+        rows = con.execute("select e.r, e.g from f join e on e.id=f.id where f.f=? limit 3", (form,)).fetchall()
+        con.close()
+        return rows
+    except Exception:
+        return []
+
+
 def homophones(word, reading_hira, limit=8):
     entries = HOMO.get(reading_hira, [])
     cands = []
@@ -290,10 +370,64 @@ MIDHIGH_SUFFIX = {"員": "いん", "者": "しゃ", "内": "ない", "外": "が
                   "令": "れい", "物": "ぶつ", "費": "ひ", "詞": "し"}
 
 
+try:
+    YOJI = set(_json_mod.load(open(os.path.join(os.path.dirname(__file__), "data", "yoji.json"), encoding="utf-8")))
+except Exception:
+    YOJI = set()
+
+
+def bika_rule(lemma, lread):
+    """美化語「お／ご」＋名詞。辭典驗證：平板→0（84%）、頭高→2（75–90%）、中高→原位＋1（69%）、尾高→0（77%）。"""
+    if len(lemma) < 2 or lemma[0] not in "おご御" or not lread or lread[0] not in "おご":
+        return None
+    x, xr = lemma[1:], lread[1:]
+    for r, a in ACC.get(x, []):
+        if kata2hira(r) != xr:
+            continue
+        accs = parse_acc(a)
+        if not accs:
+            continue
+        n, L = accs[0]["n"], len(morae(xr))
+        p = lread[0]
+        if n == 0:
+            return 0, f"{p}＋平板名詞＝平板"
+        if n == 1:
+            if L == 1:
+                return 0, f"{p}＋一拍名詞＝平板"
+            return 2, f"{p}＋頭高名詞＝第二拍"
+        if n == L:
+            return 0, f"{p}＋尾高名詞＝平板"
+        if L <= 3:
+            return 0, f"{p}＋三拍中高名詞＝平板"
+        return n + 1, f"{p}＋名詞：保留原重音位置"
+    return None
+
+
 def suffix_rule(lemma, lread, pron_hira):
     """回傳 (n, 說明) 或 None。"""
     if len(lemma) < 3 and not (len(lemma) == 2 and len(morae(lread)) >= 4):
         return None
+    # 後部是一個完整的詞（例如 〜体制），用複合名詞規則，不當作一字接尾詞
+    # （四字熟語不適用：測試準確率只有約 46%，比 OpenJTalk 更差）
+    for k in (() if lemma in YOJI else (3, 2)):
+        if len(lemma) <= k:
+            continue
+        y = lemma[-k:]
+        for yr, ya in ACC.get(y, []):
+            yh = kata2hira(yr)
+            ym = morae(yh)
+            if not lread.endswith(yh) or len(ym) < 3:
+                continue
+            accs = parse_acc(ya)
+            if not accs:
+                continue
+            yn = accs[0]["n"]
+            front = len(morae(lread)) - len(ym)
+            if front <= 0:
+                continue
+            if yn == 0 or yn == len(ym):
+                return front + 1, f"複合名詞：後部「{y}」第一拍"
+            return front + yn, f"複合名詞：保留「{y}」的重音位置"
     suf = lemma[-1]
     for table, kind in ((FLAT_SUFFIX, "flat"), (MIDHIGH_SUFFIX, "mid")):
         r = table.get(suf)
@@ -412,6 +546,54 @@ def match_patterns(fs):
     return out
 
 # ---------- 主分析 ----------
+# ---------- 固定說法、慣用句、諺語（JMdict）----------
+try:
+    EXPS = _json_mod.load(open(os.path.join(os.path.dirname(__file__), "data", "exp.json"), encoding="utf-8"))
+except Exception:
+    EXPS = []
+EXP_BY_FIRST = {}
+_FORMAL = {"こと", "もの", "ところ", "ため", "よう", "わけ", "はず", "つもり", "の", "とき", "うち", "まま", "ほう"}
+for _e in EXPS:
+    if _e["k"][0] in _FORMAL:
+        continue
+    EXP_BY_FIRST.setdefault(_e["k"][0], []).append(_e)
+for _l in EXP_BY_FIRST.values():
+    _l.sort(key=lambda e: -len(e["k"]))
+
+
+def find_expressions(fs):
+    """在句子中找出 JMdict 收錄的固定說法。容許中間插入最多兩個副詞（例：見分けが全然つかない）。"""
+    keys = []
+    for f in fs:
+        if f["mora_size"] == 0 and f["pos"] == "記号":
+            keys.append(None)
+            continue
+        o = f["orig"] if f["orig"] != "*" else f["string"]
+        keys.append(orig_read(o))
+    found, used = [], set()
+    for i, k in enumerate(keys):
+        if k is None or i in used:
+            continue
+        for e in EXP_BY_FIRST.get(k, []):
+            ek, j, idx, gaps = e["k"], i, [], 0
+            ok = True
+            for n, want in enumerate(ek):
+                while j < len(keys) and keys[j] != want and n > 0 and len(ek) >= 3 \
+                        and fs[j]["pos"] in ("副詞", "連体詞") and gaps < 2:
+                    j += 1
+                    gaps += 1
+                if j >= len(keys) or keys[j] != want:
+                    ok = False
+                    break
+                idx.append(j)
+                j += 1
+            if ok and not used.intersection(idx):
+                found.append((idx, e))
+                used.update(range(idx[0], idx[-1] + 1))
+                break
+    return found
+
+
 def analyze(text: str):
     text = text.strip()
     fs = feats(text)
@@ -507,6 +689,13 @@ def analyze(text: str):
             if whole and u.get("display_acc") is not None:
                 acc, src = u["display_acc"], u.get("display_src", "rule")
         phrase_list.append({"id": p, "accent": acc, "morae": m, "src": src})
+    for idx, e in find_expressions(fs):
+        info = {"form": e["f"], "reading": e["r"], "type": e["t"], "gloss": e["g"],
+                "surface": "".join(fs[k]["string"] for k in range(idx[0], idx[-1] + 1))}
+        for k in idx:
+            ui = unit_of.get(k)
+            if ui is not None and not out_units[ui].get("expression"):
+                out_units[ui]["expression"] = info
     tokens = [{"s": f["string"], "p": phrase_id[i], "u": unit_of.get(i)} for i, f in enumerate(fs)]
     return {"text": text, "phrases": phrase_list, "units": out_units, "tokens": tokens}
 
@@ -599,6 +788,25 @@ def build_unit(toks, u, phrase_id, prev=None):
             unit["lemma_accent"] = {"source": "rule", "entries": [
                 {"reading": o["kana"], "accents": [{"n": o["n"], "note": ""}]}]}
 
+    # 是否收錄於 JMdict；有的話把詞義交給 AI 作根據
+    if lread and kind not in ("particle", "symbol", "grammar"):
+        jm = jm_lookup(lemma) or (jm_lookup(surface) if surface != lemma else [])
+        unit["in_dict"] = bool(jm)
+        if jm:
+            rd = [g for r, g in jm if r == lread] or [g for r, g in jm]
+            unit["jm"] = rd[:2]
+
+    # 假名詞的漢字寫法
+    if kind in ("noun", "verb", "adj", "other") and lread:
+        kf = kanji_forms(lemma, lread)
+        if kf:
+            unit["kanji_forms"] = kf
+
+    if kind in ("noun", "verb", "adj", "other") and lread:
+        su = script_usage(lemma, lread)
+        if su:
+            unit["script"] = su
+
     # 同音詞
     if kind in ("noun", "verb", "adj", "nounverb", "other", "prefix") and lread:
         hp = homophones(lemma, lread)
@@ -645,10 +853,13 @@ def build_unit(toks, u, phrase_id, prev=None):
                         {"reading": o["kana"], "accents": [{"n": o["n"], "note": ""}]}]}
     if kind in ("noun", "prefix") and (not unit.get("lemma_accent") or unit["lemma_accent"]["source"] != "dict"):
         core_pron = kata2hira(clean_pron("".join(t["pron"] for t in toks)))
-        r = suffix_rule(lemma, lread, core_pron)
+        r = bika_rule(lemma, lread) or suffix_rule(lemma, lread, core_pron)
         if r:
+            accs = [{"n": r[0], "note": r[1]}]
+            if len(r) > 2:
+                accs.append({"n": r[2], "note": "亦常見"})
             unit["lemma_accent"] = {"source": "rule", "entries": [
-                {"reading": lread, "accents": [{"n": r[0], "note": r[1]}]}]}
+                {"reading": lread, "accents": accs}]}
     la = unit.get("lemma_accent")
     if kind in ("noun", "prefix") and la and not unit.get("suffix"):
         unit["display_acc"] = la["entries"][0]["accents"][0]["n"]

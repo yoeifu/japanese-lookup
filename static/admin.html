@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J· 報錯管理</title>
+<style>
+body{margin:0;background:#e9e7e2;color:#1f1f1f;font-family:"Noto Serif TC","Songti TC",serif;padding:16px;max-width:820px;margin:auto}
+h1{font-size:20px}button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:6px 14px;background:#dcd9d2;cursor:pointer}
+button.p{background:#e8501f;color:#fff}.it{background:#f7f6f3;border-radius:12px;padding:12px;margin:10px 0}
+.tag{background:#dcd9d2;border-radius:999px;padding:1px 9px;font-size:12px;margin-right:6px}.s{color:#7d7b76;font-size:13px;margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}input{font:inherit;padding:6px;border-radius:8px;border:1px solid #d6d3cc}
+</style></head><body>
+<h1>報錯管理</h1>
+<div class="row"><input id="a" placeholder="管理員通行碼"><button class="p" id="go">載入</button>
+<select id="f"><option value="">全部類型</option><option>重音</option><option>意思</option><option>讀音</option><option>斷詞</option><option>其他</option></select>
+<button id="cp">複製清單</button></div>
+<div id="out"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let items=[];
+$('#a').value=localStorage.getItem('jl_admin')||'';
+async function load(){
+  localStorage.setItem('jl_admin',$('#a').value);
+  const r=await fetch('/api/admin/reports',{headers:{'x-admin-token':$('#a').value}});
+  if(!r.ok){$('#out').textContent='無法載入（'+r.status+'）';return}
+  items=(await r.json()).items; show();
+}
+function show(){
+  const f=$('#f').value, list=items.filter(x=>!f||(x.type||'重音')===f);
+  $('#out').innerHTML=`<p>共 ${list.length} 項</p>`+list.map((x,i)=>`<div class="it"><span class="tag">${esc(x.type||'重音')}</span><b>${esc(x.lemma)}</b>　${esc(x.reading)}
+  <div>顯示：${esc(x.shown)}　句中：${esc(x.line)}${x.correct?`　<b>意見：${esc(x.correct)}</b>`:''}</div><div class="s">${esc(x.sentence)}　${x.t?new Date(+x.t).toLocaleString('zh-HK'):''}</div>
+  <div class="row"><button data-i="${items.indexOf(x)}" class="done">已處理</button></div></div>`).join('');
+  document.querySelectorAll('.done').forEach(b=>b.onclick=async()=>{
+    const x=items[+b.dataset.i];
+    await fetch('/api/admin/reports/resolve',{method:'POST',headers:{'x-admin-token':$('#a').value,'content-type':'application/json'},body:JSON.stringify({raw:x._raw})});
+    items.splice(+b.dataset.i,1); show();
+  });
+}
+$('#go').onclick=load; $('#f').onchange=show;
+$('#cp').onclick=()=>{const f=$('#f').value;navigator.clipboard.writeText(items.filter(x=>!f||(x.type||'重音')===f).map(r=>`[${r.type||'重音'}] ${r.lemma}（${r.reading}）｜句中「${r.surface}」｜顯示 ${r.shown}｜句中 ${r.line}｜意見 ${r.correct||'?'}｜${r.sentence}`).join('\n'));$('#cp').textContent='✓ 已複製'};
+if($('#a').value)load();
+</script></body></html>

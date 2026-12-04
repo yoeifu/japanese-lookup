@@ -73,6 +73,11 @@ def check_token(req: Request):
         raise HTTPException(401, "通行碼不正確")
 
 
+@app.get("/admin")
+async def admin_page():
+    return FileResponse(os.path.join(HERE, "static", "admin.html"))
+
+
 @app.get("/")
 def index():
     return FileResponse(os.path.join(HERE, "static", "index.html"),
@@ -91,7 +96,7 @@ SYSTEM = """你是日語老師。判斷詞義時，先理解整句的語氣、�
 只輸出一個 JSON 物件，不要任何其他文字、不要 Markdown。"""
 
 WORD_PROMPT = """句子：{sentence}
-要解釋的詞：「{surface}」（辭書形：{lemma}，讀音：{reading}，類別：{kind}）
+要解釋的詞：「{surface}」（辭書形：{lemma}，讀音：{reading}。斷詞程式推測的類別：{kind}。這些資料由自動斷詞產生，可能有誤，一切以整句意思為準）
 
 輸出 JSON，欄位如下：
 {{
@@ -100,6 +105,7 @@ WORD_PROMPT = """句子：{sentence}
   "nuance": "一般語感與本句語感的比較，繁體中文，一句。例如：『一般帶貶義，但本句用作讚賞，指有個性、不隨波逐流』；如兩者一致，寫『與一般語感相同』",
   "zh": "一般中文意思，多義用「；」分隔",
   "note": "用法、語感、近義詞分別或常見搭配，繁體中文，一至兩句；沒有就留空字串",
+  "phrase": {{"ja": "如果此詞在本句中屬於一個固定說法、慣用句或常見搭配（例如「見分けがつかない」→ 填「見分けがつく」），填該說法的辭書形；否則留空字串", "reading": "該說法的平假名讀音", "zh": "該說法的中文意思"}},
   "example": {{"ja": "一個自然的日文短例句", "zh": "例句中譯"}}
 }}"""
 
@@ -151,7 +157,7 @@ SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語，並簡
 {{"translation": "中文翻譯", "note": "一至三句結構或語感重點，繁體中文"}}"""
 
 
-async def ask_claude(prompt: str):
+async def ask_claude(prompt: str, strong: bool = False):
     if os.environ.get("MOCK_AI"):  # 只供預覽截圖用
         if "其餘每個場合" in prompt:
             return {"items": [
@@ -187,7 +193,7 @@ async def ask_claude(prompt: str):
                 "example": {"ja": "相手の手の内を読む。", "zh": "看穿對方的底牌。"}}
     if not PROVIDER:
         raise HTTPException(500, "伺服器未設定 AI key（DEEPSEEK_API_KEY 或 ANTHROPIC_API_KEY）")
-    async with httpx.AsyncClient(timeout=45) as client:
+    async with httpx.AsyncClient(timeout=90 if strong else 45) as client:
         if PROVIDER == "anthropic":
             r = await client.post(
                 "https://api.anthropic.com/v1/messages",
@@ -199,14 +205,14 @@ async def ask_claude(prompt: str):
         else:
             if PROVIDER == "deepseek":
                 url, key, model = "https://api.deepseek.com/chat/completions", DEEPSEEK_KEY, DEEPSEEK_MODEL
-                extra = {"thinking": {"type": "disabled"}}
+                extra = {"thinking": {"type": "enabled" if strong else "disabled"}}
             else:
                 url, key, model = AI_BASE_URL + "/chat/completions", AI_API_KEY, AI_MODEL
                 extra = {}
             r = await client.post(
                 url,
                 headers={"authorization": f"Bearer {key}", "content-type": "application/json"},
-                json={"model": model, "max_tokens": 1500,
+                json={"model": model, "max_tokens": 6000 if strong else 1500,
                       "response_format": {"type": "json_object"},
                       "messages": [{"role": "system", "content": SYSTEM},
                                    {"role": "user", "content": prompt}], **extra},
@@ -225,23 +231,104 @@ async def ask_claude(prompt: str):
         return {"context_zh": text.strip()}
 
 
+async def wiki_lookup(word: str):
+    """日文 Wikipedia：查條目（會跟隨重定向），回傳 (標題, 摘要)。"""
+    try:
+        async with httpx.AsyncClient(timeout=6, headers={"user-agent": "J-Lookup/1.0 (personal Japanese study tool)"}) as c:
+            r = await c.get("https://ja.wikipedia.org/w/api.php", params={
+                "action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1, "redirects": 1,
+                "titles": word, "format": "json", "formatversion": 2})
+        pages = r.json().get("query", {}).get("pages", [])
+        if pages and not pages[0].get("missing") and pages[0].get("extract"):
+            return pages[0]["title"], pages[0]["extract"][:400]
+    except Exception:
+        pass
+    return None
+
+
+async def get_fix(lemma: str):
+    if not (UPSTASH_URL and UPSTASH_TOKEN) or not lemma:
+        return ""
+    try:
+        return await redis("HGET", "jlookup:fixes", lemma) or ""
+    except Exception:
+        return ""
+
+
+def _clean(x):
+    return (x or "").replace("{", "").replace("}", "")
+
+
 @app.post("/api/explain")
 async def explain(req: Request):
     check_token(req)
     b = await req.json()
     sentence = (b.get("sentence") or "")[:600]
     kind = b.get("kind", "")
-    key = ("w", sentence, b.get("surface"), b.get("lemma"))
+    surface, lemma = b.get("surface") or "", b.get("lemma") or ""
+    key = ("w", sentence, surface, lemma, b.get("expression"))
     if (hit := cache_get(key)) is not None:
         return hit
+    is_word = kind not in ("grammar", "particle")
     tpl = {"grammar": GRAMMAR_PROMPT, "particle": PARTICLE_PROMPT}.get(kind, WORD_PROMPT)
-    if sentence.strip("。、！？!? 　") == (b.get("surface") or ""):
+    alone = sentence.strip("。、！？!? 　") == surface
+    trans = _clean(b.get("trans"))[:600]
+    source, strong = "AI", False
+    if trans and not alone:
+        tpl += "\n參考：整句已譯為「" + trans + "」。詞義必須與這個翻譯一致；如翻譯顯示此詞是略語、俗語或專門用語，按該意思解釋，不可按字面猜測。"
+    if is_word:
+        jm = [_clean(g) for g in (b.get("jm") or [])][:2]
+        if jm:
+            source = "辭典"
+            tpl += "\n辭典（JMdict）英文釋義：" + "／".join(jm) + "。請以此為根據，再按句子判斷具體意思。"
+        elif b.get("in_dict") is False:
+            w = await wiki_lookup(lemma) or (await wiki_lookup(surface) if surface != lemma else None)
+            if w:
+                source = "Wikipedia"
+                tpl += "\n此詞不在一般辭典。日文 Wikipedia 條目「" + _clean(w[0]) + "」摘要：" + _clean(w[1]) + "\n請以此為根據解釋。"
+            else:
+                source, strong = "AI 推斷", True
+                tpl += "\n注意：此詞不在一般辭典，也找不到 Wikipedia 條目，很可能是略語、俗語、新詞或專有名詞，斷詞結果亦可能有誤。請以整個詞作為一個單位理解，不要拆字猜意思；先考慮常見略語（例如 前宙＝前方宙返り）。如果不肯定，在 context_zh 明確寫出不肯定。"
+        fix = _clean(await get_fix(lemma))
+        if fix:
+            tpl += "\n用戶曾指出此詞的解釋有誤，意見如下：「" + fix[:300] + "」。請參考。"
+        if b.get("expression"):
+            tpl += "\n注意：辭典顯示此詞在本句屬於固定說法「" + _clean(b["expression"]) + "」，phrase 欄請填這個說法，zh 用繁體中文書面語解釋其意思。"
+        if trans and not alone:
+            tpl += '\n另外輸出 "consistent": true 或 false，表示你的解釋是否與整句翻譯一致。'
+    if alone:
         tpl += "\n注意：用戶只提供了這個詞，沒有上下文。context_zh 請改為寫最常用的意思，並在 ja 列出主要義項（不用加「▶」）。"
-    res = await ask_claude(tpl.format(sentence=sentence, surface=b.get("surface", ""),
-                                      lemma=b.get("lemma", ""), reading=b.get("reading", ""),
-                                      kind=b.get("pos", kind)))
+    prompt = tpl.format(sentence=sentence, surface=surface, lemma=lemma,
+                        reading=b.get("reading", ""), kind=b.get("pos", kind))
+    res = await ask_claude(prompt, strong=strong)
+    # 自動核對：與整句翻譯矛盾就用較強模式重做一次
+    if is_word and res.get("consistent") is False and not strong:
+        res = await ask_claude(prompt + "\n上一次的解釋與整句翻譯矛盾，請重新仔細判斷。", strong=True)
+    if is_word:
+        res["source"] = "AI 推斷" if source == "AI" else source
     cache_put(key, res)
     return res
+
+
+@app.post("/api/explain_report")
+async def explain_report(req: Request):
+    """「解釋有誤」：記錄用戶意見，之後同一個詞的解釋會參考。"""
+    check_token(req)
+    b = await req.json()
+    lemma, note = (b.get("lemma") or "")[:60], (b.get("note") or "")[:300]
+    if not lemma or not note:
+        raise HTTPException(400, "缺少內容")
+    for k in list(_cache.keys()):
+        if isinstance(k, tuple) and len(k) > 3 and k[0] == "w" and k[3] == lemma:
+            _cache.pop(k, None)
+    saved = False
+    if UPSTASH_URL and UPSTASH_TOKEN:
+        try:
+            await redis("HSET", "jlookup:fixes", lemma, note)
+            saved = True
+        except Exception:
+            pass
+    return {"ok": True, "saved": saved}
 
 
 @app.post("/api/translate")
@@ -467,3 +554,51 @@ async def ping(req: Request):
             pass
     ok = not ACCESS_TOKEN or req.headers.get("x-access-token") == ACCESS_TOKEN
     return JSONResponse({"ok": ok, "ai": PROVIDER})
+
+# ---------- 報錯（集中存放，只在管理頁顯示）----------
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "") or os.environ.get("ACCESS_TOKEN", "")
+
+
+@app.post("/api/report")
+async def report(req: Request):
+    check_token(req)
+    b = await req.json()
+    items = (b.get("items") or [])[:50]
+    if not (UPSTASH_URL and UPSTASH_TOKEN):
+        raise HTTPException(503, "未設定資料庫")
+    for it in items:
+        it = {k: (str(v)[:400] if v is not None else "") for k, v in it.items()}
+        it["id"] = f'{it.get("t","")}-{it.get("lemma","")}'
+        await redis("RPUSH", "jlookup:reports", json.dumps(it, ensure_ascii=False))
+    return {"ok": True, "n": len(items)}
+
+
+def check_admin(req: Request):
+    k = req.headers.get("x-admin-token") or req.query_params.get("a") or ""
+    if not ADMIN_TOKEN or k != ADMIN_TOKEN:
+        raise HTTPException(401, "需要管理員通行碼")
+
+
+@app.get("/api/admin/reports")
+async def admin_reports(req: Request):
+    check_admin(req)
+    rows = await redis("LRANGE", "jlookup:reports", 0, -1) or []
+    out = []
+    for i, r in enumerate(rows):
+        try:
+            d = json.loads(r); d["_raw"] = r; out.append(d)
+        except Exception:
+            pass
+    return {"items": out[::-1]}
+
+
+@app.post("/api/admin/reports/resolve")
+async def admin_resolve(req: Request):
+    """把已處理的報錯移到 jlookup:reports_done。"""
+    check_admin(req)
+    b = await req.json()
+    raw = b.get("raw")
+    if raw:
+        await redis("LREM", "jlookup:reports", 1, raw)
+        await redis("RPUSH", "jlookup:reports_done", raw)
+    return {"ok": True}

@@ -87,6 +87,8 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .form{color:var(--sub);font-size:15px;margin-top:2px}
 .form .jaf{font-family:"Shippori Mincho",serif;color:var(--ink)}
 .form .say{font-size:15px}
+.phrasebox{background:var(--chip);border-radius:12px;padding:10px 12px;margin:10px 0}.phrasebox p{margin:2px 0}
+.srctag{font-size:11px;font-weight:400;border-radius:4px;padding:1px 6px;margin-left:8px;border:1px solid var(--sub);color:var(--sub);vertical-align:middle;font-family:sans-serif}.src-d{border-color:var(--ok);color:var(--ok)}.src-w{border-color:#3d6e9e;color:#3d6e9e}.src-a{border-color:var(--warn);color:var(--warn)}
 .pairlink{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--sub)}
 .freq{display:inline-flex;align-items:center;gap:6px;margin-left:4px}
 .tag.jlpt{color:#fff;background:var(--ink)}
@@ -121,7 +123,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 button{font-family:"Noto Serif TC","Songti TC",serif}
 .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:40px;padding:6px 0 max(10px,env(safe-area-inset-bottom));z-index:8}
 .tabbar div{text-align:center;font-size:12px;color:var(--sub);width:70px;cursor:pointer}
-.tabbar div b{display:block;font-size:21px;font-weight:400;line-height:1.25}
+.tabbar div b{display:flex;justify-content:center;height:28px;align-items:center;font-weight:400}
 .tabbar div.on{color:var(--accent)}
 body{padding-bottom:70px}
 #sheet{z-index:12}
@@ -155,7 +157,7 @@ button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;
 </header>
 <main id="main"></main>
 <main id="exp" style="display:none"></main>
-<nav class="tabbar"><div class="on" data-tab="read"><b>文</b>解讀</div><div data-tab="exp"><b>✎</b>表達</div></nav>
+<nav class="tabbar"><div class="on" data-tab="read"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg></b>解讀</div><div data-tab="exp"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8z"/><line x1="13.8" y1="6.8" x2="17.2" y2="10.2"/></svg></b>表達</div></nav>
 <div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 
 <script>
@@ -229,6 +231,7 @@ async function api(path, data){
 
 // ---------- 畫面：輸入 ----------
 function showInput(prefill=''){
+  onListPage = false;
   
   main.innerHTML = `
     <textarea id="ta" placeholder="貼上日文句子…">${esc(prefill)}</textarea>
@@ -283,6 +286,7 @@ async function goBack(){
 }
 
 async function run(text, opts={}){
+  onListPage = false;
   text = (text||'').trim();
   if (!text) return;
   closeSheet();
@@ -334,7 +338,7 @@ function render(){
     }
     html += '</div>';
   });
-  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button></div><div id="struct"></div><div id="trans"></div>
+  html += `<div class="row" style="margin:-6px 0 10px"><button class="say" id="bSay" style="font-size:15px;padding:4px 12px;background:var(--chip)">🔊 朗讀整句</button><button id="bStruct" style="font-size:15px;padding:4px 12px">拆解句子</button><button id="bSaveSent" style="font-size:15px;padding:4px 12px">★ 整句加入單字簿</button></div><div id="struct"></div><div id="trans"></div>
            <div class="row"><button id="bEdit">修改文字</button></div>`;
   main.innerHTML = html;
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
@@ -346,6 +350,7 @@ function render(){
   };
   $('#bEdit').onclick = () => showInput(current.text);
   $('#bSay').onclick = () => speak(current.text);
+  $('#bSaveSent').onclick = ev => { const tr = transCache[current.text]; savePhrase(current.text, '', tr ? tr.translation : '', current.text, ev.currentTarget) };
   $('#bStruct').onclick = loadStruct;
 }
 
@@ -368,9 +373,10 @@ function openUnit(li, ui, oo={}){
   let h = `${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)} <button class="say" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀">🔊</button></div>
     ${isKanaTitle ? '' : `<div class="reading">${esc(u.lemma_reading)}</div>`}
     ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say" data-say="${esc(u.surface)}" title="朗讀本句形">🔊</button></div>` : ''}
+    ${u.kanji_forms ? `<div class="form">漢字寫法：${u.kanji_forms.map(k=>`<a href="#" class="pairlink jaf" data-w="${esc(k)}">${esc(k)}</a>`).join('、')}${u.kanji_forms.length>1?'<span class="hint">（視乎語境）</span>':''}</div>` : ''}
     ${u.pair ? `<div class="form">對應${esc(u.pair.type)}：<a href="#" class="pairlink jaf" data-w="${esc(u.pair.word)}">${esc(u.pair.word)}</a>${u.pair.reading?`（${esc(u.pair.reading)}）`:''}</div>` : ''}
     ${seenN >= 2 ? `<div class="seencnt">已查過 ${seenN} 次${seenN>=3 && !LS.get('jl_words',[]).some(w=>w.lemma===u.lemma) ? '，建議加入單字簿' : ''}</div>` : ''}
-    <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.jlpt?`<span class="tag jlpt">JLPT ${esc(u.jlpt)}</span>`:''}${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}${stars?`<span class="freq">${stars}<span class="hint" style="font-size:11px">使用頻率</span></span>`:''}</div>`;
+    <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.jlpt?`<span class="tag jlpt">JLPT ${esc(u.jlpt)}</span>`:''}${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}${u.script && u.script.kana_pct>=15 ? `<span class="tag" title="wordfreq 語料中假名寫法約佔 ${u.script.kana_pct}%">${esc(u.script.label)}（假名 ${u.script.kana_pct}%）</span>`:''}${stars?`<span class="freq">${stars}<span class="hint" style="font-size:11px">使用頻率</span></span>`:''}</div>`;
 
   // 重音
   if (u.kind !== 'grammar' && u.kind !== 'particle'){
@@ -417,9 +423,14 @@ function openUnit(li, ui, oo={}){
     h += '</div></div>';
   }
 
+  // 固定說法（辭典）
+  if (u.expression){
+    const e = u.expression;
+    h += `<div class="phrasebox"><p class="hint">本句${esc(e.type)}・辭典</p><p><span class="ja" style="font-size:20px">${esc(e.form)}</span>　<span class="hint">${esc(e.reading)}</span><br><span id="expzh">${esc((e.gloss||[]).join('; '))}</span></p><button class="bSavePhrase" id="bExpSave" data-ja="${esc(e.form)}" data-rd="${esc(e.reading)}" data-zh="">★ ${esc(e.type)}加入單字簿</button></div>`;
+  }
   // AI
   h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成中…</p></div>
-        <div class="row"><button id="bSave">★ 加入單字簿</button><button id="bReport">重音有誤</button></div>`;
+        <div class="row"><button id="bSave">★ ${u.expression ? '「' + esc(u.lemma) + '」' : ''}加入單字簿</button><button id="bReport">報錯</button></div><div id="repPanel" style="display:none" class="phrasebox"><p class="hint">哪方面有誤？</p><div class="row" id="repTypes"><button data-t="重音">重音</button><button data-t="意思">意思／解釋</button><button data-t="讀音">讀音</button><button data-t="斷詞">斷詞／分詞</button><button data-t="其他">其他</button></div><textarea id="repNote" rows="2" placeholder="正確答案或說明（例如：前宙＝前空翻；重音應為 0）" style="width:100%;font:inherit;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#fff"></textarea><div class="row" style="margin-top:6px"><button id="repSend" class="primary">送出</button><button id="repCancel">取消</button></div></div>`;
   body.innerHTML = h;
   const cb = $('#cBack'); if (cb) cb.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); goBack() };
   body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
@@ -428,17 +439,35 @@ function openUnit(li, ui, oo={}){
   sheet.classList.add('open');
   sheet.scrollTop = 0;
   $('#bSave').onclick = () => saveWord(u, sentence);
-  $('#bReport').onclick = () => {
-    const note = prompt('正確重音是？（可留空，例如：0）', '');
-    if (note === null) return;
-    const reps = LS.get('jl_reports', []);
+  let repType = '';
+  $('#bReport').onclick = () => { $('#repPanel').style.display = 'block'; $('#repNote').focus() };
+  $('#repCancel').onclick = () => { $('#repPanel').style.display = 'none' };
+  $('#repTypes').querySelectorAll('button').forEach(b => b.onclick = () => {
+    repType = b.dataset.t;
+    $('#repTypes').querySelectorAll('button').forEach(x => x.classList.toggle('primary', x === b));
+  });
+  $('#repSend').onclick = async () => {
+    const note = $('#repNote').value.trim();
+    if (!repType){ alert('請先選擇哪方面有誤'); return }
+    const reps = [];
     const shown = (u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n).join('/') : '-')
                 + (u.form_accent ? ' 本句形' + u.form_accent.segments.map(s=>s.n).join('/') : '');
     const ph = ln.phrases.find(p => p.id === u.phrase);
-    reps.unshift({ lemma:u.lemma, surface:u.surface, reading:u.lemma_reading, shown, line: ph ? ph.accent : '', correct: note.trim(), sentence, t: Date.now() });
-    LS.set('jl_reports', reps); markDirty();
-    $('#bReport').textContent = '✓ 已記錄';
+    reps.unshift({ type: repType, lemma:u.lemma, surface:u.surface, reading:u.lemma_reading, shown, line: ph ? ph.accent : '', correct: note, sentence, t: Date.now() });
+    reps.length = 1;
+    sendReports(reps);
+    $('#repPanel').style.display = 'none';
+    $('#bReport').textContent = '✓ 已送出，多謝';
+    if ((repType === '意思' || repType === '其他') && note && token()){
+      try {
+        await api('/api/explain_report', { lemma: u.lemma, note });
+        Object.keys(aiCache).forEach(k => { if (k.endsWith('|' + u.lemma)) delete aiCache[k] });
+        $('#bReport').textContent = '✓ 已記錄，重新解釋中';
+        loadAI(u, sentence);
+      } catch(e){}
+    }
   };
+
   loadAI(u, sentence);
 }
 
@@ -452,11 +481,15 @@ async function loadAI(u, sentence){
     return;
   }
   try {
-    const r = aiCache[key] || await api('/api/explain', { sentence, surface:u.surface, lemma:u.lemma, reading:u.lemma_reading, kind:u.kind, pos:u.pos });
+    const tk = transCache[sentence] || transPending[sentence] ? sentence : current.text;
+    let trans = transCache[tk] ? transCache[tk].translation : '';
+    if (!trans && transPending[tk]) { try { trans = (await transPending[tk]).translation || '' } catch(e){} }
+    const r = aiCache[key] || await api('/api/explain', { trans, sentence, surface:u.surface, lemma:u.lemma, reading:u.lemma_reading, kind:u.kind, pos:u.pos, expression: u.expression ? u.expression.form : '', in_dict: u.in_dict, jm: u.jm || [] });
     aiCache[key] = r;
     if (!$('#ai') || $('#ai') !== box) return;
     u._ai = r;
-    let h = '<h3>解釋</h3>';
+    const srcCls = {'辭典':'src-d','Wikipedia':'src-w','AI 推斷':'src-a'}[r.source] || '';
+    let h = `<h3>解釋${r.source ? `<span class="srctag ${srcCls}">${esc(r.source==='AI 推斷'?'AI 推斷・未經證實':r.source==='Wikipedia'?'參考 Wikipedia':'辭典')}</span>` : ''}</h3>`;
     if (r.context_zh) h += `<div class="ctx">${esc(r.context_zh)}</div>`;
     if (r.register) {
       const map = {'書面':'書面語','書面語':'書面語','口語':'口語','通用':'通用','中性':'通用'};
@@ -468,6 +501,8 @@ async function loadAI(u, sentence){
     if (r.uses && r.uses.length) h += `<p class="hint" style="margin-top:10px">主要用法</p><ul>${r.uses.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
     if (r.zh) h += `<p class="hint">中文</p><p>${esc(r.zh)}</p>`;
     if (r.note) h += `<p class="hint">用法</p><p>${esc(r.note)}</p>`;
+    if (u.expression && r.phrase && r.phrase.zh){ const z=$('#expzh'); if (z) z.textContent = r.phrase.zh; const b=$('#bExpSave'); if (b) b.dataset.zh = r.phrase.zh; }
+    if (!u.expression && r.phrase && r.phrase.ja) h += `<div class="phrasebox"><p class="hint">本句固定說法</p><p><span class="ja" style="font-size:20px">${esc(r.phrase.ja)}</span>${r.phrase.reading?`　<span class="hint">${esc(r.phrase.reading)}</span>`:''}<br>${esc(r.phrase.zh||'')}</p><button class="bSavePhrase" data-ja="${esc(r.phrase.ja)}" data-rd="${esc(r.phrase.reading||'')}" data-zh="${esc(r.phrase.zh||'')}">★ 說法加入單字簿</button></div>`;
     if (r.example && r.example.ja) h += `<p class="hint">例句</p><p><span class="ja">${esc(r.example.ja)}</span><br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
     box.innerHTML = h;
   } catch(e){
@@ -496,9 +531,38 @@ function saveWord(u, sentence){
   LS.set('jl_words', words); markDirty();
   $('#bSave').textContent = '✓ 已加入';
 }
+// ---------- 報錯（送到伺服器，不在介面顯示）----------
+(function(){ const old = LS.get('jl_reports', []); if (old.length){ LS.set('jl_reports_pending', LS.get('jl_reports_pending', []).concat(old)); LS.set('jl_reports', []) } })();
+async function sendReports(items){
+  const pending = LS.get('jl_reports_pending', []).concat(items);
+  if (!pending.length) return;
+  LS.set('jl_reports_pending', pending);
+  if (!token()) return;
+  try {
+    await api('/api/report', { items: pending });
+    LS.set('jl_reports_pending', []);
+  } catch(e){}
+}
+function savePhrase(ja, reading, zh, sentence, btn){
+  const words = LS.get('jl_words', []);
+  if (!words.some(w => w.lemma === ja && w.sentence === sentence))
+    words.unshift({ lemma:ja, reading, acc:'', sentence, surface:ja, meaning:zh, kind:'phrase', t: Date.now() });
+  LS.set('jl_words', words); markDirty();
+  if (btn) btn.textContent = '✓ 已加入';
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('.bSavePhrase');
+  if (b){ ev.preventDefault(); ev.stopPropagation(); savePhrase(b.dataset.ja, b.dataset.rd, b.dataset.zh, current.text, b) }
+});
+let onListPage = false;
 function showList(){
+  onListPage = true;
   closeSheet();
-  setTimeout(() => { const st = document.createElement('div'); st.className = 'syncst'; const at = LS.get('jl_synced_at', 0); st.textContent = syncOn ? ('已啟用跨裝置同步' + (at ? '・最後同步：' + new Date(at).toLocaleString('zh-HK') : '')) : '未啟用跨裝置同步（資料只保存在此裝置）'; main.appendChild(st) }, 0);
+  setTimeout(() => { const st = document.createElement('div'); st.className = 'syncst'; const at = LS.get('jl_synced_at', 0); if (syncOn && !token()){
+    st.innerHTML = '<b>此裝置未輸入通行碼，未能同步其他裝置的資料。</b><div class="row" style="margin-top:6px"><input id="tk2" placeholder="通行碼" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card)"><button id="bTk2" class="primary">儲存並同步</button></div>';
+    main.appendChild(st);
+    $('#bTk2').onclick = async () => { const v = $('#tk2').value.trim(); if (!v) return; LS.set('jl_token', v); await syncNow(); showList() };
+  } else { st.textContent = syncOn ? ('已啟用跨裝置同步' + (at ? '・最後同步：' + new Date(at).toLocaleString('zh-HK') : '')) : '未啟用跨裝置同步（資料只保存在此裝置）'; main.appendChild(st) } }, 0);
   
   const words = LS.get('jl_words', []);
   main.innerHTML = words.length ? '<div class="list">' + words.map((w,i)=>
@@ -507,20 +571,8 @@ function showList(){
      + '<div class="row"><button id="bExport">匯出（CSV，可匯入 Anki）</button></div>'
     : '<p class="hint">尚未加入生字。查字時按「★ 加入單字簿」即可。</p>';
   main.onclick = e => { const it = e.target.closest('.item'); if (it) navigate(words[+it.dataset.i].sentence) };
-  const reps = LS.get('jl_reports', []);
-  if (reps.length) {
-    const sec = document.createElement('div');
-    sec.innerHTML = `<h3 class="hint" style="margin-top:28px">重音報錯（${reps.length}）</h3>
-      <div class="list">${reps.map(r=>`<div class="item"><b>${esc(r.lemma)}</b>　${esc(r.reading)}　顯示：${esc(r.shown)}　句中：${esc(r.line)}${r.correct?`　正確：${esc(r.correct)}`:''}<div class="s">${esc(r.sentence)}</div></div>`).join('')}</div>
-      <div class="row"><button id="bCopyRep">複製報錯清單</button><button id="bClrRep">清除報錯</button></div>`;
-    main.appendChild(sec);
-    $('#bCopyRep').onclick = async ev => {
-      ev.stopPropagation();
-      const txt = reps.map(r => `${r.lemma}（${r.reading}）｜句中「${r.surface}」｜顯示 ${r.shown}｜句中 ${r.line}｜正確 ${r.correct||'?'}｜${r.sentence}`).join('\n');
-      try { await navigator.clipboard.writeText(txt); $('#bCopyRep').textContent = '✓ 已複製' } catch(e){ prompt('請複製以下內容：', txt) }
-    };
-    $('#bClrRep').onclick = ev => { ev.stopPropagation(); if (confirm('確定清除所有報錯？')) { LS.set('jl_reports', []); LS.set('jl_reports_cleared', Date.now()); markDirty(); showList() } };
-  }
+  sendReports([]);  // 補送之前未送出的報錯
+
   const be = $('#bExport');
   if (be) be.onclick = () => {
     const q = s => '"' + String(s??'').replace(/"/g,'""') + '"';
@@ -547,7 +599,7 @@ async function loadStruct(){
 }
 
 // ---------- 整句翻譯（自動）----------
-const transCache = {};
+const transCache = {}, transPending = {};
 async function loadTrans(){
   const box = $('#trans'); if (!box || !current.text) return;
   if (!token()){ box.innerHTML = '<span class="hint">輸入通行碼後將自動顯示中文翻譯</span>'; return }
@@ -555,7 +607,8 @@ async function loadTrans(){
   if (transCache[t]) { showTrans(transCache[t]); return }
   box.innerHTML = '<span class="hint"><span class="spin"></span> 翻譯中…</span>';
   try {
-    const r = await api('/api/translate', { sentence: t });
+    transPending[t] = api('/api/translate', { sentence: t });
+    const r = await transPending[t];
     transCache[t] = r;
     if (current.text === t) showTrans(r);
   } catch(e){
@@ -585,7 +638,11 @@ function setTab(t){
   if (t === 'exp') showExpress();
   window.scrollTo(0,0);
 }
-document.querySelectorAll('.tabbar div').forEach(d => d.onclick = () => setTab(d.dataset.tab));
+document.querySelectorAll('.tabbar div').forEach(d => d.onclick = () => {
+  // 已在「解讀」時再按一次：回到查字頁（和 iOS 一般 app 的分頁習慣一致）
+  if (d.dataset.tab === 'read' && curTab === 'read'){ closeSheet(); showInput(); window.scrollTo(0,0); return }
+  setTab(d.dataset.tab);
+});
 
 // ---------- 表達 ----------
 const SCENES = [['polite','一般禮貌'],['casual','朋友閒談'],['work','職場同事'],['keigo','敬語'],['email','商務電郵']];
@@ -706,7 +763,7 @@ function applyMerged(m){
 }
 async function syncNow(){
   if (!syncOn || !token()) return;
-  try { applyMerged(await api('/api/sync', collectLocal())) } catch(e){ console.log('sync', e.message) }
+  try { applyMerged(await api('/api/sync', collectLocal())); if (onListPage) showList() } catch(e){ console.log('sync', e.message) }
 }
 function markDirty(){ if (!syncOn) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 3000) }
 (async () => {
