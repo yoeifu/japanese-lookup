@@ -180,6 +180,13 @@ async def ask_claude(prompt: str, strong: bool = False):
                 {"scene": "keigo", "ja": "本件につきましては、来月に改めてご相談させていただけないでしょうか。", "diff": ["本件につきましては", "ご相談させていただけないでしょうか"]},
                 {"scene": "email", "ja": "本件につきまして、来月改めてご相談させていただけますと幸いです。", "diff": ["本件につきまして", "幸いです"]}],
                 "summary": "越正式，主語越由「これ／この件」改為「本件」，動詞亦由普通形變為謙讓語及較長的請求句式。"}
+        if "日語讀音專家" in prompt:
+            out = []
+            if "辛い" in prompt: out.append({"word": "辛い", "reading": "からい", "confidence": "high", "reason": "主語是「カレー」，講味道，所以讀からい。"})
+            if "市場" in prompt: out.append({"word": "市場", "reading": "いちば", "confidence": "high", "reason": "「魚を買いに」表示去實體街市買東西。"})
+            if "今日" in prompt: out.append({"word": "今日", "reading": "きょう", "confidence": "high", "reason": "日常講「今天」。"})
+            if "人気" in prompt: out.append({"word": "人気", "reading": "ひとけ", "confidence": "low", "reason": "「人気がない」可指沒人或不受歡迎，句中資訊不足。"})
+            return {"results": out}
         if "最自然的日文說法" in prompt:
             return {"ja": "この件、来月に回しませんか。", "note": "「回す」指把事情轉到之後處理，比「延期」輕鬆，適合同事之間。「〜ませんか」是有禮貌的提議。", "key": ["回す", "〜ませんか"]}
         if "讀懂以下日文句子" in prompt:

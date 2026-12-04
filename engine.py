@@ -259,10 +259,142 @@ def dict_accent(word: str, reading_hira: str | None):
     return [{"reading": r, "accents": parse_acc(a)} for r, a in entries]
 
 
+# 平板名詞＋助詞組合：重音落在助詞上（JSUT 實測）
+_PART_ACC = {"には": 1, "では": 1, "にも": 1, "でも": 1, "との": 1, "への": 1, "での": 1, "とは": 1, "とも": 1,
+             "だった": 1, "だと": 1, "だが": 1, "だから": 1, "なので": 1, "まで": 1, "など": 1, "より": 1,
+             "である": 2, "であり": 2, "であった": 2, "からの": 2, "からは": 2, "からも": 2}
+_PART_KEYS = sorted(_PART_ACC, key=len, reverse=True)
+
+
+def _shift_back(m, pos):
+    while pos > 1 and m[pos - 1] in ("ー", "ん", "っ"):
+        pos -= 1
+    return pos
+
+_I_ROW = set("いきしちにひびみりぎじぴえけせてねべめれげ")
+
+
+def _is_compound_verb(lemma):
+    return bool(lemma) and bool(re.match(r"^[一-龥]+[ぁ-ん]*[一-龥]+[ぁ-ん]+$", lemma))
+
+
+def _verb_form_acc(lemma, lread, lacc, up):
+    """起伏動詞（含平板複合動詞）活用形的重音（JSUT 實測規則）。"""
+    lr = kata2hira(lread or "")
+    nd = len(morae(lr))
+    m = morae(up)
+    nu = len(m)
+    if not nu or lacc is None:
+        return None
+    a = lacc
+    if a == 0 and _is_compound_verb(lemma) and nd >= 4:
+        a = nd - 1  # 複合動詞：現代多讀中高
+    if a == 0:
+        return None
+    if up == lr or (lr.endswith("う") and up == lr[:-1] + "ー"):
+        return a
+    if up.endswith(("だろー", "べきだ", "べき", "でしょー", "らしい", "みたい", "そーだ")):
+        return None
+    if up.endswith("ませんでした"):
+        return nu - 4
+    if up.endswith("ません"):
+        return nu - 1
+    for k, off in (("ましょー", 1), ("ました", 2), ("ます", 1)):
+        if up.endswith(k):
+            return nu - off
+    for k in ("なかった", "なければ", "ない", "なくて", "なく"):
+        if up.endswith(k):
+            return nu - len(morae(k))
+    if up.endswith(("れば", "けば", "せば", "てば", "ねば", "べば", "めば", "げば", "えば")):
+        return nu - 2
+    if up.endswith(("よー", "こー", "そー", "とー", "のー", "ぼー", "もー", "ろー", "ごー", "おー")):
+        return _shift_back(m, nu - 1)
+    if up.endswith(("て", "で", "た", "だ")):
+        return _shift_back(m, nu - 2) if a == nd - 1 else a
+    if m[-1] in _I_ROW:
+        return _shift_back(m, nu - 1) if nu > 1 else 1
+    return None
+
+
+def _verb_phrase_acc(u, tail):
+    """動詞＋後接成分的重音（JSUT 實測規則）。回傳 None＝不改。"""
+    ents = (u.get("lemma_accent") or {}).get("entries") or []
+    if not ents or not ents[0].get("accents"):
+        return None
+    lacc = ents[0]["accents"][0]["n"]
+    up = u.get("pron") or ""
+    lr = kata2hira(u.get("lemma_reading") or "")
+    m = morae(up)
+    nu = len(m)
+    if not nu:
+        return None
+    if not tail:
+        r = _verb_form_acc(u.get("lemma"), u.get("lemma_reading"), lacc, up)
+        if r is not None:
+            return r
+    flat = lacc == 0
+    dictform = up == lr or (lr.endswith("う") and up == lr[:-1] + "ー")
+    # 動詞＋文型（JSUT 實測＋教科書規則）
+    if dictform and tail.startswith("らしい"):
+        return nu + 2                          # 〜らし\い
+    if tail.startswith(("なくては", "なくちゃ", "なきゃ", "ねば", "ざる")):
+        return nu + 1 if flat else nu          # 平板：な\；起伏：な之前
+    if not dictform and tail[:1] in ("て", "で") and not up.endswith(("て", "で")):
+        if flat:
+            return nu + 1 if tail[1:2] in ("は", "も") else None   # 平板て形＋は／も：て\
+        r = _verb_form_acc(u.get("lemma"), u.get("lemma_reading"), lacc, up + tail[0])
+        if r is not None:
+            return r
+    if not flat and not dictform and tail.startswith("ば"):
+        return max(1, nu - 1)
+    if flat:
+        if dictform and tail.startswith(("が", "から", "けど", "けれど", "し")):
+            return _shift_back(m, nu)          # 平板終止形＋接續助詞：語末
+        if up.endswith(("て", "で")) and tail.startswith(("も", "は")):
+            return nu                          # 平板て形＋も／は：て
+        if tail.startswith("なければ"):
+            return nu + 1                      # 平板＋なければ：な
+        return None
+    if tail.startswith(("なければ", "なきゃ", "なくては", "なくちゃ")):
+        return nu                              # 起伏＋なければ：な之前一拍
+    if tail.startswith(("たり", "だり")):
+        return _shift_back(m, nu - 1) if nu > 1 else 1   # 起伏たり形
+    if not dictform and up.endswith(("れる", "せる")):
+        return nu - 1                          # 起伏被動／使役：れ／せ
+    if not dictform and up.endswith(("れた", "せた")):
+        return nu - 2
+    if dictform and tail:
+        return lacc                            # 起伏終止形＋助詞：保留辭典重音
+    return None
+
+
+try:
+    AMBIG_WORDS = set(_json_mod.load(open(os.path.join(os.path.dirname(__file__), "data", "ambig.json"), encoding="utf-8")))
+except Exception:
+    AMBIG_WORDS = set()
+
+
 # ---------- OpenJTalk ----------
 @lru_cache(maxsize=4096)
+def _norm_num(text: str) -> str:
+    """數字前處理：千位分隔號、時刻 15:30。"""
+    t = text
+    for _ in range(3):
+        t = re.sub(r"([0-9０-９])[,，、]([0-9０-９]{3})(?![0-9０-９])", r"\1\2", t)
+    def hm(m):
+        h, mi = m.group(1), m.group(2)
+        return f"{h}時" + ("" if mi in ("00", "００") else f"{mi}分")
+    t = re.sub(r"(?<![0-9０-９])([0-9０-９]{1,2})[:：]([0-9０-９]{2})(?![0-9０-９:：])", hm, t)
+    return t
+
+
 def frontend(text: str):
-    fs = pyopenjtalk.run_frontend(text)
+    fs = pyopenjtalk.run_frontend(_norm_num(text))
+    for i, f in enumerate(fs):  # 助數詞音變修正
+        if f["string"] == "件" and f["pron"] == "ゲン":
+            f["pron"] = "ケン"
+        if f["string"] == "泊" and f["pron"] == "パク" and i and fs[i - 1]["pron"].endswith("ヨン"):
+            f["pron"] = "ハク"
     _apply_read_fix(fs)
     return tuple(tuple(sorted(f.items())) for f in fs)
 
@@ -777,7 +909,76 @@ def analyze(text: str):
             whole = ut[0] == toks[0] and all(i in toks for i in ut)
             if whole and u.get("display_acc") is not None:
                 acc, src = u["display_acc"], u.get("display_src", "rule")
-        phrase_list.append({"id": p, "accent": acc, "morae": m, "src": src})
+                if acc == 0 and u.get("kind") in ("noun", "nounverb"):
+                    tail = "".join(out_units[x]["surface"] for x in uis[uis.index(ui) + 1:])
+                    for k in _PART_KEYS:
+                        if tail.startswith(k):
+                            acc = len(morae(u.get("pron", ""))) + _PART_ACC[k]
+                            break
+        if len(content) == 1 and out_units[content[0]].get("kind") == "verb":
+            ui = content[0]
+            if units[ui]["tokens"][0] == toks[0]:
+                tail = "".join(out_units[x]["surface"] for x in uis[uis.index(ui) + 1:])
+                va = _verb_phrase_acc(out_units[ui], tail)
+                if va is not None and va <= len(m):
+                    acc, src = va, "rule"
+        # 起伏形容詞〜く＋なる：傳統讀法（た\かくなる）
+        if len(content) == 2 and out_units[content[0]].get("kind") == "adj" \
+                and out_units[content[0]]["surface"].endswith("く") \
+                and out_units[content[1]].get("lemma") in ("なる", "成る"):
+            la_ = (out_units[content[0]].get("lemma_accent") or {}).get("entries") or []
+            if la_ and la_[0].get("accents") and la_[0]["accents"][0]["n"]:
+                acc, src = max(1, la_[0]["accents"][0]["n"] - 1), "rule"
+        kana_p = "".join(m)
+        # 形容詞語幹＋さ：先查辭典（高さ 1、大きさ 0），查不到就用規則
+        if len(content) == 2 and out_units[content[0]].get("kind") == "adj" \
+                and out_units[content[1]]["surface"] == "さ":
+            stem = out_units[content[0]]["surface"]
+            d_ = dict_accent(stem + "さ", None)
+            sm = len(morae(out_units[content[0]].get("pron", ""))) + 1
+            if d_ and d_[0]["accents"]:
+                n_ = d_[0]["accents"][0]["n"]
+            else:
+                la_ = (out_units[content[0]].get("lemma_accent") or {}).get("entries") or []
+                ln_ = la_[0]["accents"][0]["n"] if la_ and la_[0].get("accents") else None
+                n_ = None if ln_ is None else (0 if ln_ == 0 else max(1, ln_ - 1))
+            if n_ is not None:
+                acc, src = (n_ if n_ else 0), "dict" if d_ else "rule"
+        # 樣態〜そうだ：重音在「そ」
+        surfs = [out_units[x]["surface"] for x in uis]
+        if any(x.startswith(("そう", "そお")) for x in surfs[1:]) and "そー" in kana_p \
+                and out_units[uis[0]].get("kind") in ("adj", "verb"):
+            acc, src = kana_p.rfind("そー") and (len(morae(kana_p[:kana_p.rfind("そー")])) + 1), "rule"
+        # 〜すぎる：すぎ\る、す\ぎて
+        elif "すぎ" in kana_p and out_units[uis[0]].get("kind") in ("adj", "verb") and len(uis) >= 1:
+            i_ = kana_p.rfind("すぎ")
+            pre = len(morae(kana_p[:i_]))
+            rest = kana_p[i_:]
+            if rest in ("すぎる", "すぎない", "すぎなかった"):
+                acc, src = pre + 2, "rule"
+            elif rest in ("すぎた", "すぎて", "すぎたら", "すぎても"):
+                acc, src = pre + 1, "rule"
+            elif rest.startswith("すぎま"):
+                acc, src = pre + 3, "rule"
+        item = {"id": p, "accent": acc, "morae": m, "src": src}
+        if len(content) == 1 and out_units[content[0]].get("display_alt") is not None \
+                and acc == out_units[content[0]].get("display_acc"):
+            item["alt"] = {"accent": out_units[content[0]]["display_alt"], "note": "主讀法跟 NHK 辭典；日常會話常保留原本位置"}
+        kana = "".join(m)
+        surf_all = "".join(out_units[x]["surface"] for x in uis)
+        # 文型固定重音
+        if kana == "かかわらず":
+            item["accent"], item["src"] = 3, "rule"
+        elif kana.endswith("にも") and acc == 0:
+            item["accent"], item["src"] = len(m), "rule"
+        # 形式名詞こと／もの／とき：字典尾高，口語常讀頭高
+        if surf_all in ("こと", "事", "もの", "物", "とき", "時") and len(m) == 2:
+            item["accent"], item["src"] = 2, "dict"
+            item["alt"] = {"accent": 1, "note": "口語常讀頭高" + ("（「とき」尤其常見）" if kana == "とき" else "")}
+        # だけ／ばかり／くらい：新讀法保留前詞重音；舊讀法前詞變平板
+        if content and any(surf_all.endswith(k) or k in surf_all for k in ("だけ", "ばかり", "くらい", "ぐらい")) and item["accent"]:
+            item["alt"] = {"accent": 0, "note": "亦有較舊讀法：前面的詞變平板"}
+        phrase_list.append(item)
     for idx, e in find_expressions(fs):
         info = {"form": e["f"], "reading": e["r"], "type": e["t"], "gloss": e["g"],
                 "surface": "".join(fs[k]["string"] for k in range(idx[0], idx[-1] + 1))}
@@ -886,6 +1087,12 @@ def build_unit(toks, u, phrase_id, prev=None):
         base, bread = (lemma[:-2], lread[:-2]) if kind == "nounverb" and lemma.endswith("する") else (lemma, lread)
         jm = jm_lookup(base) or (jm_lookup(surface) if surface != lemma else [])
         unit["in_dict"] = bool(jm)
+    # 一字多讀：交由 AI 按句意判斷
+    if kind not in ("particle", "symbol", "grammar"):
+        for k_ in (surface, lemma):
+            if k_ in AMBIG_WORDS:
+                unit["ambig"] = k_
+                break
         if jm:
             rd = [g for r, g in jm if r == bread] or [g for r, g in jm]
             unit["jm"] = rd[:3]
@@ -963,6 +1170,8 @@ def build_unit(toks, u, phrase_id, prev=None):
         if fa and len(fa["segments"]) == 1:
             r = adj_rule(la["entries"][0]["accents"][0]["n"], la["entries"][0]["reading"], fa["segments"][0]["kana"])
             if r:
+                kana_f = fa["segments"][0]["kana"]
+                # JSUT 實測：〜かった／くて／ければ／くない 新式（保留原位）較常見；〜く 兩者相若，維持傳統
                 fa["segments"][0]["n"] = r[0]
                 if r[1] is not None:
                     fa["segments"][0]["alt"] = r[1]
