@@ -158,7 +158,6 @@ button.key{background:var(--accent);color:#fff;width:38px;height:38px;padding:0;
 .ambpop{margin:2px 0 14px;padding:10px 12px;border:1px solid #d9d6cf;background:#f4f3f0;border-radius:10px;font-size:14px;line-height:1.6}
 .ambitem{margin-top:6px;padding-top:6px;border-top:1px solid #e2dfd8}.ambitem:first-of-type{border-top:0}
 .ambpop ul{margin:2px 0;padding-left:18px}.ambpop li.pick,.pickr{color:#d2691e;font-weight:600}.ambm{color:#666}.ambr{color:#888;font-size:12px}
-#bEdit{background:var(--accent)!important;color:#fff!important;border:0}
 header{justify-content:center;position:sticky}
 #bBack{position:absolute;left:14px}
 #title{margin:0 auto;flex:0 0 auto;justify-content:center}
@@ -201,7 +200,6 @@ textarea,input{border-radius:4px!important;background:#f7f7f5!important;border:1
 #sheet .cardback{border-radius:4px}
 .tag{border-radius:3px!important}
 #struct .card2,.phrasebox,.item,.syncst{border-radius:4px!important;background:#f7f7f5;border:1px solid #c4c6c9}
-#bEdit{background:transparent!important;color:var(--sub)!important;border:0;padding:0;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .tabbar{left:50%;right:auto;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(330px,90vw);border-radius:40px;background:#16222b;border:0;padding:9px 16px;gap:0;justify-content:space-around;box-shadow:0 4px 10px rgba(0,0,0,.15)}
 .tabbar div{color:#8f989e;width:auto;font-size:11px;letter-spacing:.05em}
 .tabbar div b{display:flex;width:40px;height:40px;margin:0 auto 3px;border-radius:50%;background:#0b1217;border:2px solid #e9eaea;align-items:center;justify-content:center;color:#e9eaea}
@@ -209,6 +207,7 @@ textarea,input{border-radius:4px!important;background:#f7f7f5!important;border:1
 .tabbar div.on b{background:#fff;border-color:#fff;color:#16222b}
 .tabbar div b svg{width:20px;height:20px}
 #trans{border-radius:4px}
+.nb{display:inline-flex;align-items:flex-end;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -443,10 +442,15 @@ function render(){
   current.lines.forEach((ln, li) => {
     html += '<div class="line">';
     // 依重音句分組
-    let i = 0; const T = ln.tokens;
+    let i = 0; const T = ln.tokens; let lastPh = -1, openP = '';
     while (i < T.length){
       const t = T[i];
-      if (t.p === null){ html += `<span class="punct">${esc(t.s)}</span>`; i++; continue }
+      if (t.p === null){
+        const pc = `<span class="punct">${esc(t.s)}</span>`;
+        if (/^[「『（(〈《【［\[]+$/.test(t.s)) { openP += pc }
+        else if (lastPh >= 0) { html = html.slice(0, lastPh) + `<span class="nb">${html.slice(lastPh)}${pc}</span>` }
+        else html += pc;
+        i++; continue }
       const p = t.p, ph = ln.phrases.find(x=>x.id===p);
       let surf = '';
       while (i < T.length && T[i].p === p){
@@ -456,7 +460,8 @@ function render(){
         surf += `<span class="tok${ck?' click':''}${seen?' seen':''}" data-l="${li}" data-u="${T[i].u}">${esc(T[i].s)}</span>`;
         i++;
       }
-      html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span>${ph.alt?`<span class="altacc" title="${ph.alt.note}">或 ${ph.alt.accent}</span>`:''}</span>`;
+      lastPh = html.length; html += (openP ? `<span class="nb">${openP}` : '') + `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>` + (openP ? '</span>' : '');
+      openP = '';
     }
     html += '</div>';
   });
@@ -504,6 +509,8 @@ function openUnit(li, ui, oo={}){
   // 重音
   if (u.kind !== 'grammar' && u.kind !== 'particle'){
     h += '<div class="sec"><h3>重音</h3>';
+    { const ph_ = (current && current.lines[li]) ? current.lines[li].phrases.find(x=>x.id===u.phrase) : null;
+      if (ph_ && ph_.alt) h += `<div class="hint" style="margin:2px 0 8px">本句另有讀法：<b>${esc(ph_.alt.accent)}</b>（${esc(ph_.alt.note)}）</div>`; }
     if (u.lemma_accent){
       u.lemma_accent.entries.forEach(en => {
         en.accents.forEach(a => {
@@ -718,6 +725,7 @@ function showList(){
 const ROLE_COLOR = {'主語':'#3b6ea5','賓語':'#5d7f3a','述語':'#e8501f','修飾':'#8a6d3b','補充':'#7d7b76','連接':'#7d7b76','時間地點':'#6a5a8c','話題':'#3b6ea5'};
 async function loadStruct(){
   const box = $('#struct'); if (!box) return;
+  if (box.dataset.loaded){ const show = box.style.display === 'none'; box.style.display = show ? '' : 'none'; const ld = $('#ledStruct'); if (ld) ld.classList.toggle('on', show); return }
   if (!token()){ box.innerHTML = '<p class="err">請先設定通行碼。</p>'; return }
   box.innerHTML = '<div class="card2"><span class="hint"><span class="spin"></span> 拆解中…</span></div>';
   try {
@@ -737,7 +745,7 @@ async function loadStruct(){
     }
     if (r.tip) h += `<div class="lab" style="margin-top:16px">閱讀竅門</div><div class="stip">${esc(r.tip)}</div>`;
     box.innerHTML = h + '</div>';
-    $('#bStruct').classList.add('done'); const ld = $('#ledStruct'); if (ld) ld.classList.add('on');
+    box.dataset.loaded = '1'; $('#bStruct').classList.add('done'); const ld = $('#ledStruct'); if (ld) ld.classList.add('on');
   } catch(e){ box.innerHTML = `<div class="card2 err">${esc(e.message)}</div>` }
 }
 
@@ -838,7 +846,7 @@ function accentLineHTML(ln){
       const u = ln.units[T[i].u], ck = u && u.clickable;
       surf += `<span class="tok${ck?' click':''}" data-x="${T[i].u}">${esc(T[i].s)}</span>`; i++;
     }
-    html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span>${ph.alt?`<span class="altacc" title="${ph.alt.note}">或 ${ph.alt.accent}</span>`:''}</span>`;
+    html += `<span class="ph"><span class="kana">${pitchHTML(ph.morae, ph.accent, 'small').replace('<span class="num">'+ph.accent+'</span>', `<span class="n">${ph.accent}</span>`)}</span><span class="surf">${surf}</span></span>`;
   }
   return html + '</div>';
 }
