@@ -168,11 +168,40 @@ def jm_lookup(form):
         if not _jm_ready():
             return []
         con = _sqlite3.connect(f"file:{_JM_PATH}?mode=ro", uri=True)
-        rows = con.execute("select e.r, e.g from f join e on e.id=f.id where f.f=? limit 3", (form,)).fetchall()
+        ids = [r[0] for r in con.execute("select id from f where f=?", (form,)).fetchall()]
+        scored = []
+        for i in ids[:30]:
+            forms = [r[0] for r in con.execute("select f from f where id=?", (i,)).fetchall()]
+            r, g = con.execute("select r, g from e where id=?", (i,)).fetchone()
+            # 以該詞條最常用寫法的詞頻排序（例：もの → 物 排第一，不是終助詞もの）
+            kan = [x for x in forms if re.search(r"[一-鿿々]", x)]
+            score = max([_f(x) for x in kan] + [0]) if kan else _f(forms[0]) * 0.5
+            scored.append((score, r, g))
         con.close()
-        return rows
+        scored.sort(key=lambda x: -x[0])
+        return [(r, g) for _, r, g in scored[:3]]
     except Exception:
         return []
+
+
+def related_words(word, limit=3):
+    """查不到的詞：找出包含它全部漢字（按次序）的常用辭典詞，例：前宙 → 前方宙返り（如有收錄）。"""
+    ks = [c for c in word if re.match(r"[一-鿿々]", c)]
+    if len(ks) < 2 or not _jm_ready():
+        return []
+    try:
+        con = _sqlite3.connect(f"file:{_JM_PATH}?mode=ro", uri=True)
+        pat = "%" + "%".join(ks) + "%"
+        rows = [r[0] for r in con.execute("select distinct f from f where f like ? limit 200", (pat,)).fetchall()]
+        if not rows:  # 退而求其次：包含第一個和最後一個漢字
+            pat = "%" + ks[0] + "%" + ks[-1] + "%"
+            rows = [r[0] for r in con.execute("select distinct f from f where f like ? limit 200", (pat,)).fetchall()]
+        con.close()
+    except Exception:
+        return []
+    rows = [w for w in rows if w != word and len(w) <= len(word) + 5]
+    rows.sort(key=lambda w: -_f(w))
+    return [w for w in rows if _f(w) > 0][:limit]
 
 
 def homophones(word, reading_hira, limit=8):
@@ -233,7 +262,64 @@ def dict_accent(word: str, reading_hira: str | None):
 # ---------- OpenJTalk ----------
 @lru_cache(maxsize=4096)
 def frontend(text: str):
-    return tuple(tuple(sorted(f.items())) for f in pyopenjtalk.run_frontend(text))
+    fs = pyopenjtalk.run_frontend(text)
+    _apply_read_fix(fs)
+    return tuple(tuple(sorted(f.items())) for f in fs)
+
+
+# 讀音修正表（JSUT 5000 句實測 + 人手審核）：OpenJTalk 讀錯的詞
+READ_FIX = {}
+try:
+    for _x in _json_mod.load(open(os.path.join(os.path.dirname(__file__), "data", "read_fix.json"), encoding="utf-8")):
+        READ_FIX.setdefault(_x["s"], []).append(_x)
+except Exception:
+    pass
+
+
+def _apply_read_fix(fs):
+    for i, f in enumerate(fs):
+        rules = READ_FIX.get(f["string"])
+        if not rules or (len(f["string"]) == 1 and f.get("pos_group1") == "接尾"):
+            continue
+        nxt = fs[i + 1]["string"] if i + 1 < len(fs) else ""
+        rd = kata2hira(f["read"])
+        for r in rules:
+            if r["bad"] == rd and (not r["next"] or r["next"] == nxt):
+                k = "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in r["fix"])
+                f["read"] = f["pron"] = k
+                f["mora_size"] = len(morae(r["fix"]))
+                if f["acc"] > f["mora_size"]:
+                    f["acc"] = 0
+                break
+    _fix_kata(fs)
+
+
+# 「方」：OpenJTalk 預設讀「ほう」，以下情況改讀「かた」（指人）
+_HON = ("いらっしゃ", "おられ", "おら", "なさ", "お見え", "見え", "お出", "来られ", "おいで", "お越し", "ご覧")
+_HON_PREV = ("おっしゃる", "おっしゃっ", "なさる", "いらっしゃる")
+_PERSON = ("係", "担当", "相手", "婦人", "客", "お客", "先生", "家族", "皆", "皆さん", "皆様", "社長", "部長", "課長",
+           "女性", "男性", "年配", "近所", "地元", "一般", "受付", "店員", "医者", "専門家", "保護者", "ご家族", "お年寄り")
+
+
+def _fix_kata(fs):
+    for i, f in enumerate(fs):
+        if f["string"] != "方" or f["read"] != "ホウ":
+            continue
+        whole = "".join(x["string"] for x in fs)
+        if "より" in whole or "ほど" in whole:
+            continue  # 比較句：保留「ほう」
+        prev = fs[i - 1]["string"] if i else ""
+        prev2 = fs[i - 2]["string"] if i > 1 else ""
+        after = "".join(x["string"] for x in fs[i + 1:i + 5])
+        nxt = fs[i + 1]["string"] if i + 1 < len(fs) else ""
+        hon = any(after.lstrip("がはもにをの").startswith(h) for h in _HON)
+        person = (prev == "の" and prev2 not in ("前者", "後者")
+                  and (prev2 in _PERSON or prev2.endswith(("者", "員", "様", "さん"))))
+        kata = prev == "あの" or prev in _HON_PREV or hon or (person and nxt != "が")
+        if kata:
+            f["read"] = f["pron"] = "カタ"
+            f["mora_size"] = 2
+            f["acc"] = 2
 
 
 def feats(text: str):
@@ -320,6 +406,9 @@ def attaches(prev_kind, f):
         if pos == "動詞" and f["orig"] == "する":
             return "suru"
     if prev_kind == "prefix" and pos == "名詞":
+        return True
+    # 複合助詞：格助詞＋は／も（には、では、からは、までは、とは、へは、にも、からも…）當作一個助詞
+    if prev_kind == "particle" and pos == "助詞" and g1 == "係助詞" and f["orig"] in ("は", "も"):
         return True
     if prev_kind == "nounverb":  # 勉強し + た
         return attaches("verb", f)
@@ -778,8 +867,12 @@ def build_unit(toks, u, phrase_id, prev=None):
     if head["pos_group1"] == "固有名詞":
         unit["proper"] = PROPER.get(head["pos_group2"], "專有名詞")
 
-    # 辭書形重音
-    d = dict_accent(lemma, lread)
+    # 辭書形重音（名詞＋する：用名詞部分查，重音同名詞，例：管轄する＝管轄 0）
+    if kind == "nounverb" and not dict_accent(lemma, lread):
+        dn = dict_accent(lemma[:-2], lread[:-2] if lread.endswith("する") else None)
+        d = [{"reading": e["reading"] + "する", "accents": e["accents"]} for e in dn] if dn else None
+    else:
+        d = dict_accent(lemma, lread)
     if d:
         unit["lemma_accent"] = {"source": "dict", "entries": d}
     else:
@@ -790,11 +883,12 @@ def build_unit(toks, u, phrase_id, prev=None):
 
     # 是否收錄於 JMdict；有的話把詞義交給 AI 作根據
     if lread and kind not in ("particle", "symbol", "grammar"):
-        jm = jm_lookup(lemma) or (jm_lookup(surface) if surface != lemma else [])
+        base, bread = (lemma[:-2], lread[:-2]) if kind == "nounverb" and lemma.endswith("する") else (lemma, lread)
+        jm = jm_lookup(base) or (jm_lookup(surface) if surface != lemma else [])
         unit["in_dict"] = bool(jm)
         if jm:
-            rd = [g for r, g in jm if r == lread] or [g for r, g in jm]
-            unit["jm"] = rd[:2]
+            rd = [g for r, g in jm if r == bread] or [g for r, g in jm]
+            unit["jm"] = rd[:3]
 
     # 假名詞的漢字寫法
     if kind in ("noun", "verb", "adj", "other") and lread:

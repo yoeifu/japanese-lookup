@@ -104,6 +104,8 @@ WORD_PROMPT = """句子：{sentence}
   "register": "此詞本身的語體（不是本句的語體），只可填以下其中一個：「書面語」＝主要見於文章、公文、新聞或正式致辭，用於日常對話會顯得生硬（如 当該、基づく、取り扱う）；「口語」＝主要用於日常對話，寫進正式文章會顯得隨便（如 すごく、ちゃんと、やっぱり）；「通用」＝對話和文章都自然使用（如 ある、会社、情報）。無法明確歸入前兩者時，一律填「通用」",
   "nuance": "一般語感與本句語感的比較，繁體中文，一句。例如：『一般帶貶義，但本句用作讚賞，指有個性、不隨波逐流』；如兩者一致，寫『與一般語感相同』",
   "zh": "一般中文意思，多義用「；」分隔",
+  "senses": ["這個詞本身的主要義項（不限於本句），按常用程度排列，最多 4 個，每個是簡短的繁體中文，例如「東西；物品」「（形式名詞）事情、道理」"],
+  "sense_used": "本句用的是 senses 中第幾個（由 1 開始的數字）；都不是就填 0",
   "note": "用法、語感、近義詞分別或常見搭配，繁體中文，一至兩句；沒有就留空字串",
   "phrase": {{"ja": "如果此詞在本句中屬於一個固定說法、慣用句或常見搭配（例如「見分けがつかない」→ 填「見分けがつく」），填該說法的辭書形；否則留空字串", "reading": "該說法的平假名讀音", "zh": "該說法的中文意思"}},
   "example": {{"ja": "一個自然的日文短例句", "zh": "例句中譯"}}
@@ -137,18 +139,30 @@ PARTICLE_PROMPT = """句子：{sentence}
   "example": {{"ja": "同一用法的簡短日文例句", "zh": "中譯"}}
 }}"""
 
-STRUCT_PROMPT = """請拆解以下日文句子的結構，幫助讀者看懂長句。用淺白中文，避免語言學術語（如必須用「主語」「述語」「修飾」這類基本詞可以，但不要用更專門的術語）。
+# 背景前設：華人學日文常見的語感差異（整理自中日誤用研究），只作 AI 判斷參考
+JA_FEEL_RULES = """1 助詞決定角色（中文靠語序）；2 は／が 的分工；3 地點的 に／で／を；4 經過路線用 を；5 来る・行く 的目的地用 に；6 心理動詞的助詞（が／を／に）；7 連體修飾不必加 の（中文「的」）；8 不用 て 形一直串連；9 時態：ル形／タ形 跟主句時間關係（来る前に 不是 来た前に）；10 ている 表示結果狀態；11 省略「私は」等人稱；12 用受身保持視點；13 授受 あげる／くれる／もらう；14 授受・受身・移動動詞表達說話人立場；15 感情・願望的人稱限制（〜たがる 等）；16 自他動詞、使役、可能的選擇；17 中日同形詞意思不同；18 同形詞詞性不同；19 搭配習慣不同（例：強い思い，不說 深い思い）；20 近義詞和多義詞的分辨；21 婉轉表達、不直接拒絕；22 句末表達（言いさし、〜けど 等）"""
+
+STRUCT_PROMPT = """請幫讀者讀懂以下日文句子。讀者是以中文為母語的高級日語學習者。用淺白的繁體中文書面語，避免語言學術語（不要用「賓語」「述語」「修飾」這類詞）。
 日文：{sentence}
+{patterns}
+以下是華人學日文常見的語感差異，作為你判斷的背景（不要在輸出中逐條列出）：
+{rules}
 
 輸出 JSON：
 {{
-  "skeleton": "把句子刪去所有修飾成分後剩下的最簡骨幹（日文），例如『会社が売上を増やしている』",
-  "skeleton_zh": "骨幹的中文意思",
-  "parts": [
-    {{"text": "句中原文片段（按句子順序，覆蓋整句，每段不要太長）", "role": "這一段的角色，只可用：主語、賓語、述語、修飾、補充、連接、時間地點、話題 其中之一", "note": "用一句白話說明這段在句中做甚麼，例如『修飾後面的「会社」，說明是哪間公司』"}}
-  ],
-  "tip": "閱讀這句的竅門，一至兩句，例如先找哪個動詞、哪個詞在修飾哪個詞"
-}}"""
+  "summary": "一句話總結整句意思（繁體中文）",
+  "core": "句子最核心的部分（日文原文片段）",
+  "core_zh": "核心部分的中文意思",
+  "feel": [{{"text": "句中值得學習的日文說法（原文片段）", "tag": "所屬類別，用簡短名稱，例如「視點與受身」「同形詞」「名詞化收句」", "note": "一至兩句：日本人為甚麼這樣說、這個說法的語感，特別是中文母語者不一定會想到的地方。直接講日文的道理，不用寫出錯誤的中文式日文"}}],
+  "grammar": [{{"pattern": "文型（例：〜ため）", "level": "JLPT 級別，例如 N3；資料庫有提供級別就照用，否則按一般 JLPT 參考書判斷", "note": "在本句的意思和作用，一句", "example": "一個簡短的日文例句"}}],
+  "particles": [{{"p": "助詞", "text": "句中包含這個助詞的片段", "note": "在本句的作用，用「相當於中文的……」等白話說明，一至兩句"}}],
+  "tip": "一個可以套用到其他句子的閱讀竅門，一至兩句"
+}}
+feel 只寫真正值得學的 1 至 3 點，沒有就給空陣列；particles 只列重要的助詞，最多 5 個，同一個助詞只列一次。
+助詞說明的特別要求：
+- 以下組合一律當作一個助詞，p 填整個組合，不要拆開：までに、までは、からは、からも、には、にも、では、でも（助詞用法）、とは、とも、へは、への、との、での、からの、までの。
+- 「には」「では」「とは」「からは」「までは」「へは」等「助詞＋は」：p 填整個組合（例如「には」），note 要說明加了「は」之後多了甚麼語感（例如把該部分提出來作話題、帶出對比、限定範圍），以及不加「は」時有何分別。
+- 能力、知覺、擁有、需要等述語（できる、わかる、見える、聞こえる、ある〔擁有〕、要る、必要だ、難しい等），其主體常用「に」或「には」標示（例：私にはできない、消費者には見えない）；遇到時要說明這一點。"""
 
 SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語，並簡短說明句子結構重點。
 日文：{sentence}
@@ -168,6 +182,17 @@ async def ask_claude(prompt: str, strong: bool = False):
                 "summary": "越正式，主語越由「これ／この件」改為「本件」，動詞亦由普通形變為謙讓語及較長的請求句式。"}
         if "最自然的日文說法" in prompt:
             return {"ja": "この件、来月に回しませんか。", "note": "「回す」指把事情轉到之後處理，比「延期」輕鬆，適合同事之間。「〜ませんか」是有禮貌的提議。", "key": ["回す", "〜ませんか"]}
+        if "讀懂以下日文句子" in prompt:
+            return {"summary": "這些產品因為在負責多個地區的工廠加工或集貨，所以在流通上難免會混在一起。",
+                    "core": "混在が避けられない", "core_zh": "混在一起是避免不了的",
+                    "feel": [{"text": "混在が避けられないもの", "tag": "名詞化收句", "note": "公文常用「〜もの」把整件事收成一個名詞作結，語氣客觀、不帶情緒。"},
+                             {"text": "避けられない", "tag": "可能形表達「難免」", "note": "日文用「避ける」的可能形否定來表達「難免」，比直接說「混在する」更強調這是無法控制的結果。"}],
+                    "grammar": [{"pattern": "〜ため", "note": "表示原因：因為被加工或集貨", "example": "雨のため、試合は中止になった。"},
+                                {"pattern": "〜上", "note": "「從……方面來看」", "example": "法律上、問題はない。"}],
+                    "particles": [{"p": "を", "text": "区域を管轄する", "note": "管轄的對象：區域"},
+                                  {"p": "で", "text": "工場等で", "note": "動作發生的地方，相當於中文的「在」"},
+                                  {"p": "が", "text": "混在が避けられない", "note": "避免不了的是「混在」，可能形前常用「が」"}],
+                    "tip": "長句先找句末的「〜もの／〜こと」，再找「ため」這類表示原因的詞，就能把句子分成「原因 → 結果」兩半。"}
         if "拆解" in prompt:
             return {"skeleton": "会社が売上を増やしている", "skeleton_zh": "公司正在增加營業額",
                     "parts": [{"text": "毎年", "role": "時間地點", "note": "說明動作發生的頻率：每年"},
@@ -238,9 +263,22 @@ async def wiki_lookup(word: str):
             r = await c.get("https://ja.wikipedia.org/w/api.php", params={
                 "action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1, "redirects": 1,
                 "titles": word, "format": "json", "formatversion": 2})
-        pages = r.json().get("query", {}).get("pages", [])
-        if pages and not pages[0].get("missing") and pages[0].get("extract"):
-            return pages[0]["title"], pages[0]["extract"][:400]
+            pages = r.json().get("query", {}).get("pages", [])
+            if pages and not pages[0].get("missing") and pages[0].get("extract"):
+                return pages[0]["title"], pages[0]["extract"][:400]
+            # 條目名稱查不到：改用全文搜尋，找出提及這個詞的條目（例：前宙 → 宙返り）
+            r = await c.get("https://ja.wikipedia.org/w/api.php", params={
+                "action": "query", "list": "search", "srsearch": f'"{word}"', "srlimit": 3,
+                "format": "json", "formatversion": 2})
+            hits = r.json().get("query", {}).get("search", [])
+            if hits:
+                h = hits[0]
+                snip = re.sub(r"<[^>]+>", "", h.get("snippet", ""))
+                r = await c.get("https://ja.wikipedia.org/w/api.php", params={
+                    "action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1,
+                    "titles": h["title"], "format": "json", "formatversion": 2})
+                pg = r.json().get("query", {}).get("pages", [{}])[0]
+                return h["title"], ("提及此詞的段落：" + snip + "\n條目簡介：" + (pg.get("extract") or "")[:300])[:500]
     except Exception:
         pass
     return None
@@ -274,21 +312,25 @@ async def explain(req: Request):
     alone = sentence.strip("。、！？!? 　") == surface
     trans = _clean(b.get("trans"))[:600]
     source, strong = "AI", False
+    sugg = []
     if trans and not alone:
         tpl += "\n參考：整句已譯為「" + trans + "」。詞義必須與這個翻譯一致；如翻譯顯示此詞是略語、俗語或專門用語，按該意思解釋，不可按字面猜測。"
     if is_word:
         jm = [_clean(g) for g in (b.get("jm") or [])][:2]
         if jm:
             source = "辭典"
-            tpl += "\n辭典（JMdict）英文釋義：" + "／".join(jm) + "。請以此為根據，再按句子判斷具體意思。"
+            tpl += "\n辭典（JMdict）英文釋義（可能包括同音或同寫法的其他詞條，請只取與本詞相關的）：" + "／".join(jm) + "。senses 請以此為根據。"
         elif b.get("in_dict") is False:
             w = await wiki_lookup(lemma) or (await wiki_lookup(surface) if surface != lemma else None)
+            sugg = [x for x in engine.related_words(lemma)]
+            if w and w[0] not in (lemma, surface):
+                sugg.insert(0, w[0])
             if w:
                 source = "Wikipedia"
-                tpl += "\n此詞不在一般辭典。日文 Wikipedia 條目「" + _clean(w[0]) + "」摘要：" + _clean(w[1]) + "\n請以此為根據解釋。"
+                tpl += "\n此詞不在一般辭典。日文 Wikipedia 條目「" + _clean(w[0]) + "」摘要：" + _clean(w[1]) + "\n請以此為根據解釋；如資料只是順帶提及、與本句無關，就不要採用。"
             else:
                 source, strong = "AI 推斷", True
-                tpl += "\n注意：此詞不在一般辭典，也找不到 Wikipedia 條目，很可能是略語、俗語、新詞或專有名詞，斷詞結果亦可能有誤。請以整個詞作為一個單位理解，不要拆字猜意思；先考慮常見略語（例如 前宙＝前方宙返り）。如果不肯定，在 context_zh 明確寫出不肯定。"
+                tpl += "\n注意：此詞不在一般辭典，也找不到 Wikipedia 條目，很可能是略語、俗語、新詞或專有名詞，斷詞結果亦可能有誤。請以整個詞作為一個單位理解，不要拆字猜意思；先考慮常見略語（例如 前宙＝前方宙返り）。如果不肯定，在 context_zh 明確寫出不肯定。另外輸出欄位 suggest：一個陣列，列出用戶可能在找的正式說法或全稱（日文），最多 2 個，不肯定就給空陣列。"
         fix = _clean(await get_fix(lemma))
         if fix:
             tpl += "\n用戶曾指出此詞的解釋有誤，意見如下：「" + fix[:300] + "」。請參考。"
@@ -301,11 +343,25 @@ async def explain(req: Request):
     prompt = tpl.format(sentence=sentence, surface=surface, lemma=lemma,
                         reading=b.get("reading", ""), kind=b.get("pos", kind))
     res = await ask_claude(prompt, strong=strong)
+    # 思考模式有時會把輸出額度用在思考上，結果內容空白；空白就改用一般模式再試
+    if strong and not (res.get("context_zh") or res.get("zh") or res.get("senses")):
+        res = await ask_claude(prompt, strong=False)
     # 自動核對：與整句翻譯矛盾就用較強模式重做一次
     if is_word and res.get("consistent") is False and not strong:
-        res = await ask_claude(prompt + "\n上一次的解釋與整句翻譯矛盾，請重新仔細判斷。", strong=True)
+        res2 = await ask_claude(prompt + "\n上一次的解釋與整句翻譯矛盾，請重新仔細判斷。", strong=True)
+        if res2.get("context_zh") or res2.get("senses"):
+            res = res2
+    if not (res.get("context_zh") or res.get("zh") or res.get("senses")):
+        raise HTTPException(502, "AI 未能產生解釋，請再試一次")
     if is_word:
         res["source"] = "AI 推斷" if source == "AI" else source
+        if b.get("in_dict") is False and not b.get("jm"):
+            ai_s = [x for x in (res.get("suggest") or []) if isinstance(x, str) and x and x not in (lemma, surface)]
+            out = []
+            for x in sugg + ai_s:
+                if x not in out:
+                    out.append(x)
+            res["suggest"] = [{"w": x, "src": "推測" if x in ai_s and x not in sugg else "辭典／Wikipedia"} for x in out[:4]]
     cache_put(key, res)
     return res
 
@@ -358,7 +414,15 @@ async def structure(req: Request):
     key = ("st", sentence)
     if (hit := cache_get(key)) is not None:
         return hit
-    res = await ask_claude(STRUCT_PROMPT.format(sentence=sentence))
+    try:
+        pats = []
+        for u in engine.analyze(sentence)["units"]:
+            if u.get("kind") == "grammar" and u.get("lemma") not in [x[0] for x in pats]:
+                pats.append((u.get("lemma"), u.get("jlpt") or ""))
+        ptxt = ("文型資料庫在句中找到（括號內為 JLPT 級別）：" + "、".join(f"{a}（{j}）" if j else a for a, j in pats) + "。grammar 請包括這些並照用其級別，另可補充資料庫沒有的重要文型。") if pats else ""
+    except Exception:
+        ptxt = ""
+    res = await ask_claude(STRUCT_PROMPT.format(sentence=sentence, patterns=_clean(ptxt), rules=JA_FEEL_RULES))
     cache_put(key, res)
     return res
 
@@ -602,3 +666,98 @@ async def admin_resolve(req: Request):
         await redis("LREM", "jlookup:reports", 1, raw)
         await redis("RPUSH", "jlookup:reports_done", raw)
     return {"ok": True}
+
+
+# ---------- 一字多讀：AI 按句意判斷 ----------
+AMBIG = json.load(open(os.path.join(os.path.dirname(__file__), "data", "ambig.json"), encoding="utf-8"))
+
+DISAMBIG_PROMPT = """你是日語讀音專家。請根據整句意思，判斷句中指定詞語的正確讀音。
+
+句子：{sentence}
+{context}
+需要判斷的詞：
+{items}
+
+規則：
+1. 每個詞只能從「候選讀音」中選一個，不可自創讀音。
+2. 先理解整句意思，再參考「判斷準則」。
+3. confidence：句意清楚、只有一個讀法說得通 → "high"；兩個讀法都講得通或資訊不足 → "low"。不確定時一律填 "low"。
+4. reason 用繁體中文，一句話，說明根據句中哪些字詞判斷。
+
+只輸出 JSON：{{"results":[{{"word":"詞","reading":"讀音","confidence":"high或low","reason":"理由"}}]}}"""
+
+
+def _ambig_items(words):
+    lines = []
+    for w in words:
+        a = AMBIG.get(w)
+        if not a:
+            continue
+        c = "；".join(f"{r}（{m}）" for r, m in a["cands"].items())
+        lines.append(f"- {w}\n  候選讀音：{c}\n  判斷準則：{a['hint']}")
+    return "\n".join(lines)
+
+
+async def disambig_core(sentence: str, words: list, context: str = ""):
+    words = [w for w in dict.fromkeys(words) if w in AMBIG]
+    if not words:
+        return []
+    key = "dis:" + sentence + "|" + ",".join(words)
+    hit = cache_get(key)
+    if hit is not None:
+        return hit
+    prompt = DISAMBIG_PROMPT.format(sentence=sentence, items=_ambig_items(words),
+                                    context=f"上文：{context}\n" if context else "")
+    res = await ask_claude(prompt)
+    out = []
+    for r in (res.get("results") or []):
+        w = r.get("word"); rd = (r.get("reading") or "").strip()
+        if w in AMBIG and rd in AMBIG[w]["cands"]:
+            conf = "high" if r.get("confidence") == "high" else "low"
+            out.append({"word": w, "reading": rd, "confidence": conf, "reason": r.get("reason", ""),
+                        "cands": AMBIG[w]["cands"]})
+    cache_put(key, out)
+    return out
+
+
+@app.post("/api/disambig")
+async def disambig(req: Request):
+    check_token(req)
+    body = await req.json()
+    return {"results": await disambig_core(body.get("sentence", ""), body.get("words", []), body.get("context", ""))}
+
+
+@app.get("/api/admin/ambig_eval")
+async def ambig_eval(req: Request, n: int = 0):
+    """用 JSUT／田中語料實測 AI 判斷讀音的準確度（只限管理員）。"""
+    import asyncio
+    check_admin(req)
+    t = json.load(open(os.path.join(os.path.dirname(__file__), "data", "ambig_test.json"), encoding="utf-8"))["test"]
+    if n:
+        t = t[:n]
+    sem = asyncio.Semaphore(12)
+
+    async def one(x):
+        async with sem:
+            try:
+                r = await disambig_core(x["s"], [x["w"]])
+                r = r[0] if r else {"reading": "", "confidence": "low", "reason": "無回應"}
+            except Exception as e:
+                r = {"reading": "", "confidence": "low", "reason": f"錯誤：{e}"}
+            return {**x, "ai": r["reading"], "conf": r["confidence"], "reason": r["reason"]}
+
+    res = await asyncio.gather(*[one(x) for x in t])
+    def acc(rs):
+        return {"n": len(rs), "correct": sum(r["ai"] == r["gold"] for r in rs),
+                "pct": round(100 * sum(r["ai"] == r["gold"] for r in rs) / len(rs), 1) if rs else None}
+    hi = [r for r in res if r["conf"] == "high"]
+    per = {}
+    for r in res:
+        per.setdefault(r["word"] if "word" in r else r["w"], []).append(r)
+    return {
+        "overall": acc(res),
+        "high_confidence": acc(hi),
+        "flagged_low": len(res) - len(hi),
+        "per_word": {w: {"all": acc(v), "high": acc([r for r in v if r["conf"] == "high"])} for w, v in per.items()},
+        "wrong": [r for r in res if r["ai"] != r["gold"]],
+    }

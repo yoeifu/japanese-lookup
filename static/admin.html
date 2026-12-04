@@ -36,4 +36,21 @@ function show(){
 $('#go').onclick=load; $('#f').onchange=show;
 $('#cp').onclick=()=>{const f=$('#f').value;navigator.clipboard.writeText(items.filter(x=>!f||(x.type||'重音')===f).map(r=>`[${r.type||'重音'}] ${r.lemma}（${r.reading}）｜句中「${r.surface}」｜顯示 ${r.shown}｜句中 ${r.line}｜意見 ${r.correct||'?'}｜${r.sentence}`).join('\n'));$('#cp').textContent='✓ 已複製'};
 if($('#a').value)load();
-</script></body></html>
+</script>
+<hr style="margin:28px 0"><h1>讀音 AI 判斷測試</h1>
+<p style="color:#666;font-size:14px">用 JSUT／田中語料約 440 句，測試 AI 揀讀音的準確度（約 1–2 分鐘，費用約 HK$0.1）。</p>
+<button id="evb">開始測試</button><div id="evo" style="margin-top:12px;font-size:14px;line-height:1.7"></div>
+<script>
+document.getElementById('evb').onclick=async()=>{
+  const o=document.getElementById('evo');o.textContent='測試中…';
+  try{const r=await fetch('/api/admin/ambig_eval',{headers:{'x-admin-token':document.getElementById('a').value}});
+  if(!r.ok){o.textContent='失敗：'+r.status+' '+await r.text();return}
+  const d=await r.json();
+  let h=`<b>整體：${d.overall.pct}%</b>（${d.overall.correct}/${d.overall.n}）<br><b>高把握：${d.high_confidence.pct}%</b>（${d.high_confidence.correct}/${d.high_confidence.n}）・標「？」${d.flagged_low} 句<br><br><table border=1 cellpadding=4 style="border-collapse:collapse"><tr><th>詞</th><th>整體</th><th>高把握</th></tr>`;
+  for(const[w,v] of Object.entries(d.per_word)) h+=`<tr><td>${w}</td><td>${v.all.pct}%（${v.all.n}）</td><td>${v.high.pct??'-'}%（${v.high.n}）</td></tr>`;
+  h+='</table><br><b>答錯：</b><br>'+d.wrong.map(x=>`${x.w}｜答 ${x.ai||'—'}（${x.conf}）／正 ${x.gold}｜${x.s}<br><span style="color:#888">${x.reason}</span>`).join('<br>');
+  o.innerHTML=h;
+  }catch(e){o.textContent='錯誤：'+e}
+};
+</script>
+</body></html>
