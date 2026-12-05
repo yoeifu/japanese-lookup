@@ -1271,3 +1271,38 @@ def split_compound(f):
         if best is None or cand > best[0]:
             best = (cand, [{"surface": a, "reading": ra}, {"surface": b, "reading": rb}])
     return best[1] if best else None
+
+
+_KANJI = re.compile(r'[一-鿿々〆ヶ]')
+def _split(s, p):
+    a, b = 0, 0
+    while a < len(s) and a < len(p) and s[a] == p[a] and not _KANJI.match(s[a]): a += 1
+    while b < len(s) - a and b < len(p) - a and s[-1 - b] == p[-1 - b] and not _KANJI.match(s[-1 - b]): b += 1
+    return a, b
+def ruby(text: str):
+    """振り仮名：回傳 [[字, 讀音或空字串], ...]，只為含漢字的部分加讀音。"""
+    out = []
+    try:
+        r = analyze(text)
+    except Exception:
+        return [[text, ""]]
+    for u in r.get("units", []):
+        s = u.get("surface", "")
+        if not _KANJI.search(s):
+            out.append([s, ""]); continue
+        lem, lr = u.get("lemma", ""), kata2hira(u.get("lemma_reading") or "")
+        seg = None
+        if lem and lr:
+            a, b = _split(lem, lr)
+            core, core_r, pre = lem[a:len(lem) - b], lr[a:len(lr) - b], lem[:a]
+            if core and s.startswith(pre + core):
+                seg = [[pre, ""], [core, core_r], [s[len(pre + core):], ""]]
+        if not seg:
+            p = kata2hira(u.get("pron") or "")
+            if not p or "ー" in p:
+                seg = [[s, ""]]
+            else:
+                a, b = _split(s, p)
+                seg = [[s[:a], ""], [s[a:len(s) - b], p[a:len(p) - b]], [s[len(s) - b:], ""]]
+        out += [x for x in seg if x[0]]
+    return out

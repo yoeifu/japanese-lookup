@@ -200,9 +200,12 @@ async def _ask_raw(prompt: str, strong: bool = False):
                 {"base": "やり遂げる", "kind": "常用搭配", "question": "「堅持到最後完成任務」最自然的說法是？", "sentence": "",
                  "options": ["任務をやり遂げる", "任務をやり終わる", "任務をやり出す", "任務をやり直す"], "answer": 0, "explain": "「やり遂げる」強調克服困難完成；「やり直す」是重做。"}],
               "discover": [
-                {"word": "手応え", "reading": "てごたえ", "level": "N2", "meaning": "做完之後感覺到的反應、把握", "example": "今回の面接は手応えがあった。", "example_zh": "今次面試覺得有把握。", "why": "與你查過的「やり遂げる」一樣，描述做事之後的感受。"},
-                {"word": "途方に暮れる", "reading": "とほうにくれる", "level": "N1", "meaning": "走投無路、不知如何是好", "example": "道に迷って途方に暮れた。", "example_zh": "迷了路，不知如何是好。", "why": "比你查過的「戸惑い」程度更強。"},
-                {"word": "一環", "reading": "いっかん", "level": "N1", "meaning": "（計劃、制度的）一部分、一環", "example": "研修の一環として工場を見学した。", "example_zh": "作為培訓的一部分參觀了工廠。", "why": "與你查過的「一元的」一樣，常見於公司文件。"}]}
+                {"word": "手応え", "reading": "てごたえ", "level": "N2", "meaning": "做完之後感覺到的把握", "distractors": ["事前的心理準備", "對結果的失望", "旁人的評價"], "example": "今回の面接は手応えがあった。", "example_zh": "今次面試覺得有把握。", "why": "與你查過的「やり遂げる」一樣，描述做事之後的感受。"},
+                {"word": "途方に暮れる", "reading": "とほうにくれる", "level": "N1", "meaning": "走投無路、不知如何是好", "distractors": ["猶豫不決", "心情低落", "迷失方向"], "example": "道に迷って途方に暮れた。", "example_zh": "迷了路，不知如何是好。", "why": "比你查過的「戸惑い」程度更強。"},
+                {"word": "一環", "reading": "いっかん", "level": "N1", "meaning": "（計劃的）一部分", "distractors": ["一次過、一口氣", "唯一的方法", "整體方針"], "example": "研修の一環として工場を見学した。", "example_zh": "作為培訓的一部分參觀了工廠。", "why": "與你查過的「一元的」一樣，常見於公司文件。"}],
+              "own": [{"lemma": "戸惑う", "gloss": "不知所措、困惑", "distractors": ["猶豫不決", "長期苦惱", "驚慌逃走"]},
+                      {"lemma": "通う", "gloss": "定期往返", "distractors": ["偶然經過", "搬家遷居", "短暫停留"]},
+                      {"lemma": "東京", "gloss": "日本首都", "distractors": ["日本古都", "北海道首府", "九州大城市"]}]}
         if "日語讀音專家" in prompt:
             out = []
             if "辛い" in prompt: out.append({"word": "辛い", "reading": "からい", "confidence": "high", "reason": "主語是「カレー」，講味道，所以讀からい。"})
@@ -908,11 +911,14 @@ REVIEW_PROMPT = """所有中文（題目、選項、解釋、例句翻譯、推�
 {words}
 
 請出兩類溫習內容，只輸出 JSON。
-A. extend（{n_ext} 題）：由上面的詞延伸，優先次序：①同一意思在不同場合的說法（商務／敬語／口語） ②近義詞的語感分別 ③常用搭配 ④成對或相反的詞。不要只出「同一個漢字」的詞。每題是四選一的選擇題：
+A. extend（{n_ext} 題）：由上面的詞延伸，優先次序：①同一意思在不同場合的說法（商務／敬語／口語） ②近義詞的語感分別 ③常用搭配 ④成對或相反的詞。不要只出「同一個漢字」的詞。
+  重要：正確答案不可以是上面列表中的詞本身（否則學習者憑記憶就能答對），要考的是延伸出來的新說法或分別；每題延伸自不同的詞，題目之間不可重複。每題是四選一的選擇題：
   {{"base":"延伸自哪個詞","kind":"場合說法／近義分別／常用搭配／相對詞","question":"繁體中文題目（具體情境）","sentence":"相關日文句子，可留空","options":["日文選項1","日文選項2","日文選項3","日文選項4"],"answer":正確選項的索引數字(0-3),"explain":"繁體中文解釋，一至兩句"}}
-B. discover（{n_dis} 個）：學習者大概未學過、但程度相若的常用新詞，最好與他查過的詞在主題或用途上相關（書店效應：認知以外但有用）。
-  {{"word":"新詞","reading":"平假名讀音","level":"N1-N5","meaning":"繁體中文意思","example":"自然的日文例句","example_zh":"例句中譯","why":"繁體中文，一句：為甚麼推薦這個詞（與他查過的哪些詞相關）"}}
-輸出格式：{{"extend":[...],"discover":[...]}}"""
+B. discover（{n_dis} 個）：書店效應——在書店隨手翻到、帶來啟發的新詞。不限程度：可以是較深的書面語、成語、四字熟語、慣用句，也可以是較淺但他可能忽略的生活用語、新詞或流行語；目標是「有趣、有用、會令人想收藏」。最好與他查過的詞在主題、場合或語感上有聯繫，但可以跳出原本的範圍。各詞之間要有變化，不要全是同一類。level 欄照實標示該詞大約的程度（N1-N5，超出 JLPT 範圍的寫「N1+」）。
+  {{"word":"新詞","reading":"平假名讀音","level":"N1-N5","meaning":"繁體中文意思（十二字以內）","distractors":["三個容易混淆、但意思錯誤的繁體中文意思（同樣長度）"],"example":"自然的日文例句","example_zh":"例句中譯","why":"繁體中文，一句：為甚麼推薦這個詞（與他查過的哪些詞相關）"}}
+C. own（只處理列表中前 {n_own} 個詞，每個一項）：為「考意思」選擇題準備。
+  {{"lemma":"列表中的詞","gloss":"這個詞的核心意思，繁體中文，十二字以內，不要整句解釋","distractors":["三個意思相近、容易混淆但錯誤的繁體中文意思，長度與 gloss 相若"]}}
+輸出格式：{{"extend":[...],"discover":[...],"own":[...]}}"""
 
 
 @app.post("/api/review/extra")
@@ -920,15 +926,15 @@ async def review_extra(req: Request):
     check_token(req)
     b = await req.json()
     words = [w for w in (b.get("words") or []) if w.get("lemma")][:20]
-    n_ext, n_dis = int(b.get("n_ext", 3)), int(b.get("n_dis", 3))
+    n_ext, n_dis, n_own = int(b.get("n_ext", 3)), int(b.get("n_dis", 3)), int(b.get("n_own", 0))
     if not words:
         return {"extend": [], "discover": []}
     wl = "\n".join(f"- {w['lemma']}（{w.get('reading','')}）{w.get('meaning','')[:30]}" for w in words)
-    key = "rev:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:" + ",".join(w["lemma"] for w in words)
+    key = "rev2:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:" + ",".join(w["lemma"] for w in words)
     hit = cache_get(key)
     if hit is not None:
         return hit
-    res = await ask_claude(REVIEW_PROMPT.format(level=b.get("level", "N2"), words=wl, n_ext=n_ext, n_dis=n_dis))
+    res = await ask_claude(REVIEW_PROMPT.format(level=b.get("level", "N2"), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own))
     ext = [x for x in (res.get("extend") or []) if isinstance(x.get("options"), list) and len(x["options"]) >= 2
            and isinstance(x.get("answer"), int) and 0 <= x["answer"] < len(x["options"])][:n_ext]
     dis = []
@@ -941,7 +947,15 @@ async def review_extra(req: Request):
         x["acc"] = d[0]["accents"][0]["n"] if d and d[0].get("accents") else None
         x["reading"] = r or (d[0]["reading"] if d else "")
         dis.append(x)
-    out = {"extend": ext, "discover": dis}
+    for x in ext:
+        if x.get("sentence"):
+            x["sentence_ruby"] = engine.ruby(x["sentence"])
+    for x in dis:
+        if x.get("example"):
+            x["example_ruby"] = engine.ruby(x["example"])
+    own = [x for x in (res.get("own") or []) if x.get("lemma") and x.get("gloss") and isinstance(x.get("distractors"), list)][:n_own]
+    rb = {w["lemma"]: engine.ruby(w["sentence"]) for w in words[:n_own] if w.get("sentence") and len(w["sentence"]) <= 80 and w["sentence"] != w["lemma"]}
+    out = {"extend": ext, "discover": dis, "own": own, "ruby": rb}
     cache_put(key, out)
     return out
 
