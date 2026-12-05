@@ -411,8 +411,9 @@ body,button,textarea,input,select{font-family:"Chocolate Classical Sans","PingFa
 .chips button.on{background:var(--card2)!important;color:#1d2328!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important}
 .svempty{text-align:center;margin-top:30px}
 .deck{margin-top:16px;padding-bottom:20px}
-.svhead{position:fixed;top:var(--hdh,64px);left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),720px);z-index:30;padding:6px 0}
-.svpad{height:var(--svh,100px)}
+.svhead{position:relative}
+body.svmode .svhead{position:fixed;top:var(--hdh,64px);left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),720px);z-index:30;padding:6px 0}
+.svpad{height:0}body.svmode .svpad{height:var(--svh,100px)}
 body.svmode header{position:fixed!important;top:0;left:0;right:0;z-index:31}
 #sheet,#ovl{z-index:60!important}#dimbg{z-index:55!important}#sheet:not(.open),#ovl:not(.open){pointer-events:none;visibility:hidden;transition:transform .3s,visibility 0s .3s}
 .svstage{position:fixed;left:36px;right:36px;bottom:var(--tabh,92px);perspective:900px;perspective-origin:50% 35%;pointer-events:none;z-index:5}
@@ -472,6 +473,20 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .rvlv{font-size:13px;color:#777;margin-top:12px}.rvlv b{color:#1d2328;font-weight:500}.rvlv a{color:var(--accent);margin-left:8px;text-decoration:none}
 .lvopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rvfq{float:right}
+
+/* 收藏一覽：兩欄資料卡 */
+.bsec{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.2em;color:#888;margin:16px 2px 8px}.bsec a{color:var(--accent);letter-spacing:0;text-decoration:none;font-size:12px}
+.bgrid{columns:2;column-gap:9px}
+.bcard{break-inside:avoid;margin-bottom:9px;border-radius:14px;display:block}
+.bcard .item{background:var(--card2)!important;border:0!important;border-radius:14px!important;padding:11px 12px!important;box-shadow:0 1px 0 #fff inset,0 3px 6px rgba(0,0,0,.1)!important;display:block}
+.bk{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#999;letter-spacing:.12em}.bk .cfreq em{display:none}.bk .cfreq .d{width:5px;height:5px}
+.bk .lv{font-weight:400;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 3px;letter-spacing:0;font-size:9.5px}
+.bw{display:block;font-size:23px;font-weight:500;margin-top:5px;line-height:1.25;word-break:break-all}.bw.sent{font-size:15px;line-height:1.6}
+.br{font-size:11.5px;color:#777;letter-spacing:.1em;margin-top:2px}.br em{font-style:normal;color:var(--accent);margin-left:5px}
+.bm{font-size:13px;margin-top:6px;line-height:1.5}
+.bs{font-size:11.5px;color:#666;background:#ecebe5;border-radius:8px;padding:6px 8px;margin-top:7px;line-height:1.55}
+.bf{font-size:10px;color:#aaa;margin-top:7px}
+.bcard .sdel{border-radius:0 14px 14px 0!important}
 </style>
 </head>
 <body>
@@ -1341,6 +1356,7 @@ function showList(){
     $('#bTk2').onclick = async () => { const v = $('#tk2').value.trim(); if (!v) return; LS.set('jl_token', v); await syncNow(); showList() };
   } else { st.textContent = syncOn ? ('已啟用跨裝置同步' + (at ? '・最後同步：' + new Date(at).toLocaleString('zh-HK') : '')) : '未啟用跨裝置同步（資料只保存在此裝置）'; main.appendChild(st) } }, 0);
   
+  SV.mode = 'grid'; SV.deckG = null;
   renderSaved();
   sendReports([]);  // 補送之前未送出的報錯
 }
@@ -1465,14 +1481,31 @@ function svItems(){
 function freqDots(n){ return n ? `<span class="cfreq">${'<i class="d on"></i>'.repeat(n)}${'<i class="d"></i>'.repeat(5-n)}<em>使用頻率</em></span>` : '' }
 function renderSaved(){
   const all = LS.get('jl_words', []), cnt = c => all.filter(w => wCat(w) === c).length;
-  const xs = svItems(), show = xs.slice(0, 400), hidden = 0;
+  let xs = svItems(); const deck = SV.mode === 'deck';
+  if (deck && SV.deckG) xs = xs.filter(w => svGroup(w) === SV.deckG);
+  const show = xs.slice(0, 400), hidden = 0;
   const catN = { word: '單詞', phrase: '固定說法', sent: '句子' }, sortN = { new: '最新', old: '最舊', due: '要溫習', abc: '五十音' }, posN = { all: '全部', n: '名詞', v: '動詞', a: '形容詞', o: '其他' };
   let h = `<div class="svhead" id="svhead"><div class="seg3">${Object.entries(catN).map(([k, n]) => `<button data-cat="${k}" class="${SV.cat===k?'on':''}">${n}<small>${cnt(k)}</small></button>`).join('')}</div>
-    <div class="svbar"><label>排序：<select id="svsort">${Object.entries(sortN).map(([k, n]) => `<option value="${k}"${SV.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>${SV.cat === 'word' ? `<label class="svpos">詞性：<select id="svpos">${Object.entries(posN).map(([k, n]) => `<option value="${k}"${SV.pos===k?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}<span class="svlinks"><a href="#" id="bSvGrid">展開</a><a href="#" id="bSvFind"${SV.open||SV.q?' class="on"':''}>搜尋</a><a href="#" id="bExport">匯出</a></span></div>
+    <div class="svbar"><label>排序：<select id="svsort">${Object.entries(sortN).map(([k, n]) => `<option value="${k}"${SV.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>${SV.cat === 'word' ? `<label class="svpos">詞性：<select id="svpos">${Object.entries(posN).map(([k, n]) => `<option value="${k}"${SV.pos===k?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}<span class="svlinks">${deck ? '<a href="#" id="bSvGrid">‹ 一覽</a>' : ''}<a href="#" id="bSvFind"${SV.open||SV.q?' class="on"':''}>搜尋</a><a href="#" id="bExport">匯出</a></span></div>
     <div class="svsearch"${SV.open||SV.q?'':' style="display:none"'}><input id="svq" placeholder="搜尋日文或中文" value="${esc(SV.q)}"></div></div><div class="svpad"></div>
 `;
   if (!xs.length){
     h += SV.q ? `<div class="svempty"><p class="hint">找不到「${esc(SV.q)}」。</p>${SV.hits ? '' : '<button class="pill" id="svAi">按意思搜尋</button>'}</div>` : '<p class="hint" style="margin-top:20px">尚未有收藏。查字時按「收藏」即可。</p>';
+  } else if (!deck){
+    // 一覽：兩欄資料卡（瀑布式），按月份／五十音分段
+    const seen = LS.get('jl_seen', {}); let g0 = null, col = '';
+    const card = w => { const acc = wAcc(w), n = (seen[w.lemma] || {}).n || 1;
+      const lab = SV.cat === 'word' ? (w.pos ? esc(w.pos.split('（')[0].split('・')[0]) : '單詞') : catN[SV.cat];
+      return `<div class="swrap bcard"><button class="sdel" data-del="${w._i}">刪除</button><div class="item" data-i="${w._i}">
+        <div class="bk"><span>${lab}${w.jlpt ? `　<b class="lv">${esc(w.jlpt)}</b>` : ''}</span>${freqDots(w.freq)}</div>
+        <b class="bw ja${SV.cat === 'sent' ? ' sent' : ''}">${esc(w.lemma)}</b>
+        ${SV.cat !== 'sent' && w.reading && w.reading !== w.lemma ? `<div class="br ja">${esc(w.reading)}${acc !== null ? `<em>${acc}</em>` : ''}</div>` : ''}
+        ${w.meaning ? `<p class="bm">${esc(w.meaning)}</p>` : ''}
+        ${SV.cat !== 'sent' && w.sentence && w.sentence !== w.lemma ? `<div class="bs ja">${esc(w.sentence)}</div>` : ''}
+        <div class="bf">查過 ${n} 次</div></div></div>` };
+    const groups = []; show.forEach(w => { const g = svGroup(w); if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, ws: [] }); groups[groups.length - 1].ws.push(w) });
+    h += groups.map(G => `${G.g ? `<div class="bsec"><span>${esc(G.g)}・${G.ws.length} 個</span>${G.ws.length > 1 ? `<a href="#" data-deck="${esc(G.g)}">翻閱 ›</a>` : ''}</div>` : ''}<div class="bgrid">${G.ws.map(card).join('')}</div>`).join('')
+      + (groups.length === 1 && !groups[0].g && show.length > 1 ? '' : '');
   } else {
     const seen = LS.get('jl_seen', {});
     h += '<div class="svstage" id="svStage">' + show.map((w, k) => {
@@ -1489,7 +1522,7 @@ function renderSaved(){
     }).join('') + '</div><div id="svSpace"></div><div id="svRail"></div><div id="svBub"></div><div id="svGrid"><div class="gh">全部收藏 <b>' + xs.length + ' 個</b><a href="#" id="svGx">收起</a></div><div class="gg" id="svGg"></div></div>';
   }
   main.innerHTML = h;
-  document.body.classList.add('svmode');
+  document.body.classList.toggle('svmode', deck);
   { const hd = document.querySelector('header'), sh = $('#svhead'); document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px'); document.documentElement.style.setProperty('--svh', sh.offsetHeight + 'px') }
   main.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SV.cat = b.dataset.cat; SV.shown = 30; renderSaved() });
   { const sp = $('#svpos'); if (sp) sp.onchange = e => { SV.pos = e.target.value; renderSaved() } }
@@ -1509,7 +1542,7 @@ function renderSaved(){
       const all2 = words.filter(x => !(x.lemma === w.lemma && x.sentence === w.sentence)); LS.set('jl_words', all2); markDirty(); toast('已刪除'); renderSaved(); return }
     const it = e.target.closest('.item'); if (!it) return;
     if (it.parentNode.classList.contains('open')){ it.parentNode.classList.remove('open'); return }
-    { const cs = [...main.querySelectorAll('.scard')], k = cs.indexOf(it.parentNode); if (window._deck && k - window._deck.cur() > 1.05){ window._deck.jump(k); return } }
+    if (it.parentNode.classList.contains('scard')){ const cs = [...main.querySelectorAll('.scard')], k = cs.indexOf(it.parentNode); if (window._deck && k - window._deck.cur() > 1.05){ window._deck.jump(k); return } }
     const w = words[+it.dataset.i]; if (wCat(w) === 'sent') navigate(w.sentence || w.lemma); else quickCard(w.sentence || w.lemma, w.lemma) };
   main.querySelectorAll('.swrap').forEach(sw => {
     let x0 = null, y0 = null;
@@ -1517,7 +1550,8 @@ function renderSaved(){
     sw.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ main.querySelectorAll('.swrap.open').forEach(o => o !== sw && o.classList.remove('open')); sw.classList.toggle('open', dx < 0) } x0 = null });
   });
-  deckFx(xs.length);
+  if (deck){ deckFx(xs.length); $('#bSvGrid').onclick = e => { e.preventDefault(); SV.mode = 'grid'; SV.deckG = null; renderSaved(); scrollTo(0, 0) } }
+  else main.querySelectorAll('[data-deck]').forEach(a => a.onclick = e => { e.preventDefault(); SV.mode = 'deck'; SV.deckG = a.dataset.deck; renderSaved() });
   svBackfill();
   const be = $('#bExport');
   if (be) be.onclick = ev => { ev.preventDefault();
