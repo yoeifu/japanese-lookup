@@ -411,7 +411,10 @@ body,button,textarea,input,select{font-family:"Chocolate Classical Sans","PingFa
 .chips button.on{background:var(--card2)!important;color:#1d2328!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important}
 .svempty{text-align:center;margin-top:30px}
 .deck{margin-top:16px;padding-bottom:20px}
-.svhead{position:sticky;top:0;z-index:30;padding:8px 0 6px;background:linear-gradient(#cfd0cd 85%,rgba(207,208,205,0))}
+.svhead{position:fixed;top:var(--hdh,64px);left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),720px);z-index:30;padding:6px 0}
+.svpad{height:var(--svh,100px)}
+body.svmode header{position:fixed!important;top:0;left:0;right:0;z-index:31}
+#sheet,#ovl{z-index:60!important}#dimbg{z-index:55!important}#sheet:not(.open),#ovl:not(.open){pointer-events:none;visibility:hidden;transition:transform .3s,visibility 0s .3s}
 .svstage{position:fixed;left:36px;right:36px;bottom:var(--tabh,92px);perspective:900px;perspective-origin:50% 35%;pointer-events:none;z-index:5}
 .scard{position:absolute!important;left:0;right:0;top:0;height:270px;margin:0!important;border-radius:20px;transform-origin:50% 100%;will-change:transform;pointer-events:auto;overflow:visible!important}
 .scard .item{height:270px;border-radius:20px!important;padding:18px 20px!important;border:0!important;box-shadow:0 1px 0 #fff inset,0 -1px 3px rgba(0,0,0,.05),0 3px 8px rgba(0,0,0,.08)!important;overflow:hidden}
@@ -632,7 +635,12 @@ async function quickCard(text, lemma){
     const lines = await Promise.all(parts.map(x => api('/api/analyze?text=' + encodeURIComponent(x))));
     let hit = null;
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable && (u.lemma === lemma || u.surface === lemma)) hit = [li, ui] }));
-    if (!hit){ navigate(text); return }
+    if (!hit) lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable && lemma.length > 1 && ((u.lemma||'').startsWith(lemma) || (u.surface||'').startsWith(lemma))) hit = [li, ui] }));
+    if (!hit){   // 例如收藏「気後れ」、句中是「気後れする」：改為只分析詞語本身
+      if (text !== lemma) return quickCard(lemma, lemma);
+      lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable) hit = [li, ui] }));
+      if (!hit){ navigate(text); return }
+    }
     if (!quickPrev) quickPrev = current;
     current = { text, lines }; openUnit(hit[0], hit[1]);
   } catch(e){ toast('載入失敗，請稍後再試') }
@@ -1207,8 +1215,10 @@ document.addEventListener('click', e => {
 });
 // 向下掃收起
 let y0 = null;
-sheet.addEventListener('touchstart', e => { y0 = sheet.scrollTop <= 0 ? e.touches[0].clientY : null }, {passive:true});
-sheet.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) closeSheet(); y0 = null });
+// 向下掃關閉：只限由字卡頂部（約 90px 內）開始、而且內容已在最頂，避免捲動內容時誤關
+sheet.addEventListener('touchstart', e => { const t = e.touches[0]; y0 = (sheet.scrollTop <= 0 && t.clientY - sheet.getBoundingClientRect().top < 90) ? t.clientY : null }, {passive:true});
+sheet.addEventListener('touchmove', () => { if (sheet.scrollTop > 0) y0 = null }, {passive:true});
+sheet.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 140) closeSheet(); y0 = null });
 
 // ---------- 單字簿 ----------
 function saveWord(u, sentence){
@@ -1328,6 +1338,9 @@ function deckFx(N){
   window._deck = { cur: () => Math.max(0, Math.min(N - 1, (maxY() - scrollY) / STEP)), jump: (i, inst) => scrollTo({ top: maxY() - i * STEP, behavior: inst ? 'auto' : 'smooth' }) };
   deckNav(cs);
   place(); scrollTo(0, maxY()); draw(); setTimeout(() => { scrollTo(0, maxY()); draw() }, 0); setTimeout(() => { if (scrollY < 5) scrollTo(0, maxY()); draw() }, 80);
+  // 捲動範圍剛好到最新一張為止，下面不留空白
+  const fit = () => { if (!document.body.contains(space)) return; const ex = (document.documentElement.scrollHeight - innerHeight) - maxY(); if (Math.abs(ex) > 2){ space.style.height = Math.max(0, parseFloat(space.style.height) - ex) + 'px'; scrollTo(0, maxY()) } draw() };
+  setTimeout(fit, 120); setTimeout(fit, 500);
 }
 const SV = { cat: 'word', sort: 'new', pos: 'all', q: '', hits: null, shown: 30 };
 function wCat(w){
@@ -1357,7 +1370,7 @@ function renderSaved(){
   const catN = { word: '單詞', phrase: '固定說法', sent: '句子' }, sortN = { new: '最新', old: '最舊', due: '要溫習', abc: '五十音' }, posN = { all: '全部', n: '名詞', v: '動詞', a: '形容詞', o: '其他' };
   let h = `<div class="svhead" id="svhead"><div class="seg3">${Object.entries(catN).map(([k, n]) => `<button data-cat="${k}" class="${SV.cat===k?'on':''}">${n}<small>${cnt(k)}</small></button>`).join('')}</div>
     <div class="svbar"><label>排序：<select id="svsort">${Object.entries(sortN).map(([k, n]) => `<option value="${k}"${SV.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>${SV.cat === 'word' ? `<label class="svpos">詞性：<select id="svpos">${Object.entries(posN).map(([k, n]) => `<option value="${k}"${SV.pos===k?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}<span class="svlinks"><a href="#" id="bSvGrid">展開</a><a href="#" id="bSvFind"${SV.open||SV.q?' class="on"':''}>搜尋</a><a href="#" id="bExport">匯出</a></span></div>
-    <div class="svsearch"${SV.open||SV.q?'':' style="display:none"'}><input id="svq" placeholder="搜尋日文或中文" value="${esc(SV.q)}"></div></div>
+    <div class="svsearch"${SV.open||SV.q?'':' style="display:none"'}><input id="svq" placeholder="搜尋日文或中文" value="${esc(SV.q)}"></div></div><div class="svpad"></div>
 `;
   if (!xs.length){
     h += SV.q ? `<div class="svempty"><p class="hint">找不到「${esc(SV.q)}」。</p>${SV.hits ? '' : '<button class="pill" id="svAi">按意思搜尋</button>'}</div>` : '<p class="hint" style="margin-top:20px">尚未有收藏。查字時按「收藏」即可。</p>';
@@ -1377,6 +1390,8 @@ function renderSaved(){
     }).join('') + '</div><div id="svSpace"></div><div id="svRail"></div><div id="svBub"></div><div id="svGrid"><div class="gh">全部收藏 <b>' + xs.length + ' 個</b><a href="#" id="svGx">收起</a></div><div class="gg" id="svGg"></div></div>';
   }
   main.innerHTML = h;
+  document.body.classList.add('svmode');
+  { const hd = document.querySelector('header'), sh = $('#svhead'); document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px'); document.documentElement.style.setProperty('--svh', sh.offsetHeight + 'px') }
   main.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SV.cat = b.dataset.cat; SV.shown = 30; renderSaved() });
   { const sp = $('#svpos'); if (sp) sp.onchange = e => { SV.pos = e.target.value; renderSaved() } }
   $('#svsort').onchange = e => { SV.sort = e.target.value; renderSaved() };
@@ -1477,7 +1492,7 @@ $('#title').onclick = () => { closeSheet(); if (typeof curTab!=='undefined' && c
 // ---------- 分頁 ----------
 let curTab = 'read';
 function setTab(t){
-  curTab = t;
+  curTab = t; if (t !== 'saved') document.body.classList.remove('svmode');
   document.querySelectorAll('.tabbar div').forEach(d => d.classList.toggle('on', d.dataset.tab === t));
   $('#main').style.display = (t === 'read' || t === 'saved' || t === 'review') ? '' : 'none';
   $('#exp').style.display = t === 'exp' ? '' : 'none';
