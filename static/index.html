@@ -1051,7 +1051,7 @@ function openUnit(li, ui, oo={}){
     ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say mini" data-say="${esc(u.surface)}" title="朗讀本句形"></button></div>` : ''}
     ${u.kanji_forms ? `<div class="form">漢字寫法：${u.kanji_forms.map(k=>`<a href="#" class="pairlink jaf" data-w="${esc(k)}">${esc(k)}</a>`).join('、')}${u.kanji_forms.length>1?'<span class="hint">（視乎語境）</span>':''}</div>` : ''}
     ${u.pair ? `<div class="form">對應${esc(u.pair.type)}：<a href="#" class="pairlink jaf" data-w="${esc(u.pair.word)}">${esc(u.pair.word)}</a>${u.pair.reading?`（${esc(u.pair.reading)}）`:''}</div>` : ''}
-    ${seenN >= 2 ? `<div class="seencnt">已查過 ${seenN} 次${seenN>=3 && !LS.get('jl_words',[]).some(w=>w.lemma===u.lemma) ? '，建議收藏' : ''}</div>` : ''}
+    ${seenN >= 2 ? `<div class="seencnt">已查過 ${seenN} 次</div>` : ''}
     <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.jlpt?`<span class="tag jlpt">JLPT ${esc(u.jlpt)}</span>`:''}${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}${u.script && u.script.kana_pct>=15 ? `<span class="tag" title="wordfreq 語料中假名寫法約佔 ${u.script.kana_pct}%">${esc(u.script.label)}（假名 ${u.script.kana_pct}%）</span>`:''}</div>
     <div class="row ibrow small cbtns"><div class="ibwrap"><span class="led"></span><button class="ibtn red" id="cSay" aria-label="朗讀"></button><span class="iblab">朗讀</span></div><div class="ibwrap"><span class="led" id="ledCSave"></span><button class="ibtn" id="bSave" aria-label="收藏"></button><span class="iblab" id="lCSave">收藏</span></div></div>`;
 
@@ -1215,10 +1215,7 @@ document.addEventListener('click', e => {
 });
 // 向下掃收起
 let y0 = null;
-// 向下掃關閉：只限由字卡頂部（約 90px 內）開始、而且內容已在最頂，避免捲動內容時誤關
-sheet.addEventListener('touchstart', e => { const t = e.touches[0]; y0 = (sheet.scrollTop <= 0 && t.clientY - sheet.getBoundingClientRect().top < 90) ? t.clientY : null }, {passive:true});
-sheet.addEventListener('touchmove', () => { if (sheet.scrollTop > 0) y0 = null }, {passive:true});
-sheet.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 140) closeSheet(); y0 = null });
+// 完整字卡只用「✕」或撳卡外面關閉（不再用向下掃，避免捲動時誤關）
 
 // ---------- 單字簿 ----------
 function saveWord(u, sentence){
@@ -1257,7 +1254,7 @@ let onListPage = false;
 function showList(){
   onListPage = true;
   closeSheet();
-  setTimeout(() => { const st = document.createElement('div'); st.className = 'syncst'; const at = LS.get('jl_synced_at', 0); if (syncOn && !token()){
+  setTimeout(() => { if (token() || !syncOn) return; const st = document.createElement('div'); st.className = 'syncst'; const at = LS.get('jl_synced_at', 0); if (syncOn && !token()){
     st.innerHTML = '<b>此裝置未輸入通行碼，未能同步其他裝置的資料。</b><div class="row" style="margin-top:6px"><input id="tk2" placeholder="通行碼" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card)"><button id="bTk2" class="primary">儲存並同步</button></div>';
     main.appendChild(st);
     $('#bTk2').onclick = async () => { const v = $('#tk2').value.trim(); if (!v) return; LS.set('jl_token', v); await syncNow(); showList() };
@@ -1276,6 +1273,24 @@ function svGroup(w){
 function pitchLine(kana, acc){
   const mor = kana.match(/.[ゃゅょぁぃぅぇぉャュョァィゥェォ]?/g) || [];
   return '<span class="pt ja">' + mor.map((m, k) => { const hi = acc === 0 ? k > 0 : acc === 1 ? k === 0 : (k > 0 && k < acc); return `<i class="${hi ? 'h' : ''}${acc > 0 && k === acc - 1 ? ' dn' : ''}">${esc(m)}</i>` }).join('') + `</span><em>${acc}</em>`;
+}
+// 舊收藏沒有詞性／頻率／程度：背景補回（只用辭典分析，不用 AI）
+let svFilling = false;
+async function svBackfill(){
+  if (svFilling) return;
+  const ws = LS.get('jl_words', []), need = ws.map((w, i) => [w, i]).filter(([w]) => wCat(w) === 'word' && !w.pos && !w._pf).slice(0, 40);
+  if (!need.length) return;
+  svFilling = true;
+  for (const [w] of need){
+    try {
+      const r = await api('/api/analyze?text=' + encodeURIComponent(w.lemma));
+      const u = (r.units || []).find(x => x.clickable) || {};
+      const all = LS.get('jl_words', []); all.forEach(x => { if (x.lemma === w.lemma && !x.pos){ x.pos = u.pos || ''; x._pf = 1; if (!x.freq && u.freq) x.freq = u.freq.stars; if (!x.jlpt && u.jlpt) x.jlpt = u.jlpt } });
+      LS.set('jl_words', all);
+    } catch(e){ break }
+  }
+  svFilling = false;
+  if (curTab === 'saved' && onListPage && (SV.pos !== 'all' || !window._deck || window._deck.cur() < .05)) renderSaved();
 }
 // 側邊索引＋展開
 function deckNav(cs){
@@ -1419,6 +1434,7 @@ function renderSaved(){
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ main.querySelectorAll('.swrap.open').forEach(o => o !== sw && o.classList.remove('open')); sw.classList.toggle('open', dx < 0) } x0 = null });
   });
   deckFx(xs.length);
+  svBackfill();
   const be = $('#bExport');
   if (be) be.onclick = ev => { ev.preventDefault();
     const all3 = LS.get('jl_words', []);
