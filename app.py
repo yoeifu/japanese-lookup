@@ -924,7 +924,7 @@ async def review_extra(req: Request):
     if not words:
         return {"extend": [], "discover": []}
     wl = "\n".join(f"- {w['lemma']}（{w.get('reading','')}）{w.get('meaning','')[:30]}" for w in words)
-    key = "rev:" + time.strftime("%Y%m%d") + ":" + ",".join(w["lemma"] for w in words)
+    key = "rev:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:" + ",".join(w["lemma"] for w in words)
     hit = cache_get(key)
     if hit is not None:
         return hit
@@ -944,3 +944,24 @@ async def review_extra(req: Request):
     out = {"extend": ext, "discover": dis}
     cache_put(key, out)
     return out
+
+SAVED_SEARCH_PROMPT = """用戶在自己的日語收藏中搜尋：「{q}」。搜尋字詞可能是中文（書面語或粵語口語）、日文或英文，用詞未必與收藏的中文解釋相同。
+請按「意思」判斷哪些收藏與搜尋相符或非常接近（同義、近義、同一概念均算），最多 8 個，最相關的排最前；沒有就回傳空陣列。
+收藏（編號｜日文｜中文解釋）：
+{items}
+只輸出 JSON：{{"hits": [編號, ...]}}"""
+
+@app.post("/api/saved_search")
+async def saved_search(req: Request):
+    check_token(req)
+    b = await req.json()
+    q = (b.get("q") or "").strip()[:60]
+    items = [x for x in (b.get("items") or []) if isinstance(x.get("i"), int)][:400]
+    if not q or not items:
+        return {"hits": []}
+    if os.environ.get("MOCK_AI"):
+        return {"hits": [items[0]["i"]]}
+    lst = "\n".join(f"{x['i']}｜{x.get('ja','')[:30]}｜{x.get('zh','')[:40]}" for x in items)
+    res = await ask_claude(SAVED_SEARCH_PROMPT.format(q=q, items=lst))
+    ok = {x["i"] for x in items}
+    return {"hits": [h for h in (res.get("hits") or []) if isinstance(h, int) and h in ok][:8]}

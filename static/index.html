@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@400;500;700&family=Chiron+GoRound+TC:wght@400;600&family=IBM+Plex+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@400;500;700&family=Chocolate+Classical+Sans&family=IBM+Plex+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -246,7 +246,7 @@ html{background:#d6d7d8}
 
 /* 12-05b */
 :root{--jfont:"Zen Kaku Gothic Antique","IBM Plex Sans JP","Noto Sans JP",sans-serif}
-body,button{font-family:"Helvetica Neue",Helvetica,Arial,"Chiron GoRound TC","PingFang TC",sans-serif!important}
+body,button{font-family:"Helvetica Neue",Helvetica,Arial,"Chocolate Classical Sans","PingFang TC",sans-serif!important}
 .tv{padding:4px;border-radius:13px}
 .tv textarea{border-radius:10px!important}
 .tabbar{left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:0!important;border-radius:0!important;
@@ -345,6 +345,88 @@ header{position:relative!important;backdrop-filter:none!important;-webkit-backdr
   transition:transform .07s,box-shadow .07s}
 .tabbar div b svg{display:none!important}
 .tabbar div.on b,.tabbar div:active b{transform:translateY(2.5px);box-shadow:0 1px 1px rgba(20,22,24,.5),0 2px 3px rgba(0,0,0,.2),inset 0 1px 2px rgba(0,0,0,.15)!important}
+
+/* 字卡在分頁掣之上、可關閉 */
+.tabbar{z-index:14!important}
+#sheet{bottom:var(--tabh,92px)!important;max-height:calc(100vh - var(--tabh,92px) - 70px)!important;padding-bottom:18px!important}
+#sheet .cardx{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;border:0!important;padding:0!important;font-size:14px;color:#55606a;
+  background:radial-gradient(circle at 45% 35%,#f6f6f4 0,#e2e3e1 70%,#d3d5d4 100%)!important;box-shadow:0 2px 2px -1px rgba(20,22,24,.5),0 3px 5px rgba(0,0,0,.18),inset 0 1px 1px #fff!important}
+#sheet .lemma{padding-right:40px}
+#sheet .cardback{right:auto!important;left:0!important;position:relative!important;top:auto!important;display:inline-block;margin:6px 0 8px}
+.rvquit{color:var(--sub);text-decoration:none;letter-spacing:0}
+#bNew::after{content:'';position:absolute;inset:0;margin:auto;width:12px;height:12px;background:linear-gradient(#56616b,#56616b) center/12px 1.6px no-repeat,linear-gradient(#56616b,#56616b) center/1.6px 12px no-repeat}
+
+/* ===== 卡片風格 v2（SK4 白卡）===== */
+:root{--card2:#f6f5f0;--cline:#e3e1da}
+body,button,textarea,input,select{font-family:"Chocolate Classical Sans","PingFang TC",sans-serif!important}
+.incard,.rcard,.rface,.scard .item{background:var(--card2);border-radius:20px;box-shadow:0 1px 0 #fff inset,0 2px 3px rgba(0,0,0,.08),0 12px 26px rgba(0,0,0,.15)}
+.incard{padding:18px 18px 14px;margin-top:6px}
+.incard textarea{width:100%;min-height:130px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;resize:none;font-family:var(--jfont)!important;font-size:18px;line-height:1.7;color:#1d2328;padding:0!important}
+.incard textarea::placeholder{color:#a9a69e;font-family:"Chocolate Classical Sans",sans-serif}
+.incnt{text-align:right;font-size:11px;color:#9a9a95;min-height:14px}.incnt.over{color:var(--accent)}
+.incard .ibrow{margin:6px 0 0!important;justify-content:center}
+.chead{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.2em;color:#9a9a95}
+.cfreq{display:inline-flex;align-items:center;gap:4px}.cfreq .d{width:7px;height:7px;border-radius:50%;background:#dcdad3;display:inline-block;box-shadow:inset 0 1px 1px rgba(0,0,0,.15)}.cfreq .d.on{background:var(--accent);box-shadow:0 0 4px rgba(228,86,30,.45)}
+.cfreq em{font-style:normal;letter-spacing:.1em;margin-left:5px}
+.pill{font-size:12.5px!important;color:#555!important;background:#ecebe5!important;border:1px solid #d6d4cc!important;border-radius:20px!important;padding:5px 16px!important;box-shadow:none!important}
+/* 隨機學習卡 */
+#rand{margin-top:16px}
+.flip{perspective:1200px}.flin{position:relative;height:196px;transition:transform 1.3s cubic-bezier(.45,.05,.25,1);transform-style:preserve-3d}
+.flip.flipped .flin{transform:rotateY(180deg)}
+.rface{position:absolute;inset:0;padding:16px 20px;backface-visibility:hidden;-webkit-backface-visibility:hidden}.rback{transform:rotateY(180deg)}
+.rw{font-size:28px;margin-top:8px;line-height:1.2}.rq{font-size:13px;color:#666;margin:6px 0 12px}.rp{font-size:14px;margin-top:4px}.rm{font-size:14.5px;margin:6px 0 10px}
+.accn{color:var(--accent);margin-left:6px}
+/* 最近查詢 */
+#hist .item{background:transparent!important;box-shadow:none!important;border:0!important;border-top:1px solid rgba(0,0,0,.08)!important;border-radius:0!important;padding:11px 4px!important;font-family:var(--jfont)}
+/* 結果卡 */
+.rcard{padding:18px 18px 14px;margin-top:6px}
+.rcard #trans{border-top:1px dashed #d8d4ca;margin-top:12px;padding-top:12px;background:transparent!important;box-shadow:none!important}
+.segnav{display:flex;align-items:center;justify-content:center;gap:14px;font-size:12px;color:#888;margin-bottom:8px}.segnav button{width:30px;height:30px;border-radius:50%!important;padding:0!important}
+/* 疊卡：字卡、分析卡 */
+#dimbg{position:fixed;inset:0;background:rgba(30,30,28,0);pointer-events:none;transition:background .35s;z-index:9}#dimbg.on{background:rgba(30,30,28,.22)}
+#sheet,#ovl{left:10px!important;right:10px!important;bottom:calc(var(--tabh,92px) + 6px)!important;top:auto;height:calc(100vh - var(--tabh,92px) - 90px);max-height:none!important;background:var(--card2)!important;border:0!important;border-radius:20px!important;
+  box-shadow:0 -8px 24px rgba(0,0,0,.2),0 14px 30px rgba(0,0,0,.18)!important;padding:18px 22px 24px!important;overflow:auto;-webkit-overflow-scrolling:touch}
+#sheet .grab{display:none}
+#ovl{position:fixed;z-index:12;transform:translateY(110%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}#ovl.open{transform:none}
+#ovl .chead{padding-right:40px;margin-bottom:10px}
+#ovl .card2{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}
+#ovl .cardx,#sheet .cardx{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:0!important;padding:0!important;font-size:13px;color:#55606a;background:#e6e5e0!important;box-shadow:none!important}
+.cgrill{height:36px;margin:2px 44px 12px 0;background:radial-gradient(circle,#c9c7c0 1.6px,transparent 1.8px) 0 0/9px 9px}
+#sheet .chead{border-bottom:1px solid var(--cline);padding-bottom:10px;margin-bottom:14px}
+#sheet .lemma{font-size:40px!important;padding-right:0!important}
+#sheet .tags .freq{display:none}
+#sheet .cbtns{justify-content:flex-start!important;margin:12px 0 4px!important;gap:18px}
+#sheet .sec{border-top:1px solid var(--cline)!important}
+#sheet .sec h3{font-size:10.5px!important;letter-spacing:.2em;color:#9a9a95!important;font-weight:400!important}
+.repwrap{text-align:center;margin:26px 0 10px}
+/* 收藏 */
+.seg3{display:flex;background:#d9dad7;border-radius:12px;padding:3px;box-shadow:inset 0 1px 3px rgba(0,0,0,.2);margin-top:4px}
+.seg3 button{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;padding:7px 0!important;border-radius:9px!important;color:#5a6066!important}
+.seg3 button.on{background:var(--card2)!important;color:#1d2328!important;box-shadow:0 2px 4px rgba(0,0,0,.15)!important}.seg3 small{color:var(--accent);margin-left:4px}
+.svsearch input{width:100%;margin-top:8px;border:0;border-radius:12px;padding:9px 14px;background:#e9e9e6;box-shadow:inset 0 1px 3px rgba(0,0,0,.18);font-size:14px;outline:0}
+.svbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#777;margin:10px 4px 0}.svbar a{color:#777;text-decoration:none}
+.svlinks{margin-left:auto}.svpos{margin-left:16px}.svlinks a{margin-left:16px}.svlinks a.on{color:var(--accent)}
+.svbar select{border:0;background:transparent;font-size:12px;color:#1d2328;-webkit-appearance:none}
+.chips{display:flex;gap:6px;margin:10px 2px 0;flex-wrap:wrap}.chips button{font-size:11.5px!important;padding:4px 12px!important;border-radius:20px!important;border:0!important;background:#dcdcd9!important;color:#666!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.15)!important}
+.chips button.on{background:var(--card2)!important;color:#1d2328!important;box-shadow:0 1px 3px rgba(0,0,0,.2)!important}
+.svempty{text-align:center;margin-top:30px}
+.deck{margin-top:16px;padding-bottom:20px}
+.deckpile{position:relative;height:64px;margin:0 22px 8px;text-align:center;font-size:11px;color:#999}
+.deckpile i{display:block;position:absolute;left:0;right:0;height:46px;border-radius:16px;background:#efeee9;box-shadow:0 2px 3px rgba(0,0,0,.12)}
+.deckpile i:nth-child(1){top:0;margin:0 18px}.deckpile i:nth-child(2){top:4px;margin:0 14px}.deckpile i:nth-child(3){top:8px;margin:0 10px}.deckpile i:nth-child(4){top:12px;margin:0 7px}.deckpile i:nth-child(5){top:16px;margin:0 4px}.deckpile i:nth-child(6){top:20px}
+.deckpile span{position:absolute;left:0;right:0;bottom:-2px}
+.scard{position:relative;margin-top:-206px;border-radius:20px}.scard:first-of-type,.deckpile+.scard{margin-top:0}
+.scard .item{border-radius:20px!important;height:270px;padding:16px 20px!important;border:0!important;box-shadow:0 -1px 0 #fff inset,0 -6px 14px rgba(0,0,0,.16),0 -2px 3px rgba(0,0,0,.1)!important;overflow:hidden}
+.scard.top .item{height:auto;min-height:270px;box-shadow:0 -8px 20px rgba(0,0,0,.2),0 14px 30px rgba(0,0,0,.18)!important}
+.scard .sw{display:flex;align-items:baseline;gap:10px;margin-top:6px;flex-wrap:wrap}.scard .sw b{font-size:21px;font-weight:500}.scard .sw span{font-size:13px;color:#777}.scard .sw em{font-style:normal;color:var(--accent);font-size:13px}
+.scard.top .sw b{font-size:38px}
+.scard .sm{font-size:13px;color:#666;margin-top:4px}.scard.top .sm{font-size:16px;color:#1d2328;margin-top:10px}
+.scard .ss{display:none}.scard.top .ss{display:block;font-size:13.5px;color:#4a5157;background:#ecebe5;border-radius:10px;padding:10px 12px;margin-top:12px}
+.shint{font-size:11px;color:#9a9d9f;text-align:center;margin-top:14px}
+.scard{overflow:visible!important;margin-bottom:0!important}.scard .sdel{display:none;border-radius:0 20px 20px 0!important;height:64px;bottom:auto}.scard.open .sdel{display:block}.scard.top .sdel{height:100%}
+.scard:not(.top) .sm{display:none}
+.scard.d1{transform:scale(.97)}.scard.d2{transform:scale(.94)}.scard.d3{transform:scale(.91)}.scard.d4{transform:scale(.88)}.scard.dx{transform:scale(.86)}
+.scard{transform-origin:top center}
 </style>
 </head>
 <body>
@@ -355,7 +437,8 @@ header{position:relative!important;backdrop-filter:none!important;-webkit-backdr
 <main id="main"></main>
 <main id="exp" style="display:none"></main>
 <nav class="tabbar"><div class="on" data-tab="read"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg></b>解讀</div><div data-tab="exp"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8z"/><line x1="13.8" y1="6.8" x2="17.2" y2="10.2"/></svg></b>表達</div><div data-tab="review"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="6.5" width="13" height="14" rx="1.5"/><path d="M7.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v12"/><path d="M8 13.5l2.2 2.2L14 11.5"/></svg></b>溫習</div><div data-tab="saved"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-5-6 5z"/></svg></b>收藏</div></nav>
-<div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div id="dimbg"></div><div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div id="ovl" class="stackcard"><button class="cardx" id="ovlX" aria-label="關閉">✕</button><div class="chead"><span>句子分析</span></div><div id="struct"></div></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -458,12 +541,16 @@ function showInput(prefill=''){
   onListPage = false;
   
   main.innerHTML = `
-    <div class="tv"><textarea id="ta">${esc(prefill)}</textarea></div>
+    <div class="incard"><textarea id="ta" placeholder="輸入或貼上日文…">${esc(prefill)}</textarea><div class="incnt" id="incnt"></div>
     <div class="row ibrow small">
       <div class="ibwrap"><button class="ibtn" id="bPaste" aria-label="貼上"></button><span class="iblab">貼上</span></div>
       <div class="ibwrap"><button class="ibtn red" id="bGo" aria-label="解讀"></button><span class="iblab">輸入</span></div>
-    </div>
+    </div></div>
+    <div id="rand"></div>
     <div class="list" id="hist"></div>`;
+  const updCnt = () => { const n = $('#ta').value.trim().length, c = $('#incnt'); c.textContent = n ? n + '／' + MAXLEN : ''; c.classList.toggle('over', n > MAXLEN); if (n > MAXLEN) c.textContent += '・將按句子分段解讀' };
+  $('#ta').addEventListener('input', updCnt); updCnt();
+  renderRand();
   $('#bGo').onclick = () => run($('#ta').value);
   $('#bPaste').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); $('#ta').value = t; run(t) }
@@ -483,6 +570,46 @@ function showInput(prefill=''){
   }
 }
 
+// ---------- 隨機學習卡（查過／收藏的字＋書店效應新字）----------
+function randPool(){
+  const own = revPool().filter(x => x.meaning || x.reading).map(x => ({ src: 'own', word: x.lemma, reading: x.reading, acc: x.acc, meaning: x.meaning, sentence: x.sentence, n: x.n||1, saved: x.saved }));
+  const disc = (LS.get('jl_rand_disc', { items: [] }).items || []).filter(d => !LS.get('jl_known', {})[d.word]).map(d => ({ src: 'new', word: d.word, reading: d.reading, acc: d.acc, meaning: d.meaning, sentence: d.example || d.word, level: d.level }));
+  return own.concat(disc);
+}
+async function fetchDisc(){
+  const c = LS.get('jl_rand_disc', { day: '', items: [] }), day = new Date().toDateString();
+  if (c.day === day || !token()) return;
+  const words = revPool().slice(0, 10).map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '' }));
+  if (!words.length) return;
+  LS.set('jl_rand_disc', { day, items: c.items });
+  try { const r = await api('/api/review/extra', { words, n_ext: 0, n_dis: 4 }); LS.set('jl_rand_disc', { day, items: (r.discover||[]).concat(c.items).slice(0, 24) }) } catch(e){}
+}
+function renderRand(){
+  const box = $('#rand'); if (!box) return;
+  fetchDisc();
+  const pool = randPool(); if (!pool.length){ box.innerHTML = ''; return }
+  const w = pool[Math.floor(Math.random() * pool.length)];
+  const meta = w.src === 'new' ? '新字' + (w.level ? '・' + esc(w.level) : '') : (w.saved ? '已收藏・' : '') + '查過 ' + w.n + ' 次';
+  const pitch = w.reading ? (Number.isInteger(w.acc) ? pitchHTML(w.reading, w.acc) : esc(w.reading)) : '';
+  box.innerHTML = `<div class="flip"><div class="flin">
+    <div class="rface"><div class="chead"><span>隨機學習卡</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rq">讀音和意思是？</div><button class="pill" id="rFlip">翻開答案</button></div>
+    <div class="rface rback"><div class="chead"><span>${w.src === 'new' ? '新字' : '單詞'}</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rp ja">${pitch}${Number.isInteger(w.acc) ? ` <span class="accn">${w.acc}</span>` : ''}</div><div class="rm">${esc(w.meaning||'')}</div><button class="pill" id="rFull">查看完整卡片</button></div>
+  </div></div>`;
+  $('#rFlip').onclick = () => box.querySelector('.flip').classList.add('flipped');
+  $('#rFull').onclick = () => quickCard(w.sentence || w.word, w.word);
+}
+// 不離開首頁，直接疊出完整字卡
+async function quickCard(text, lemma){
+  try {
+    const parts = text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    const lines = await Promise.all(parts.map(x => api('/api/analyze?text=' + encodeURIComponent(x))));
+    let hit = null;
+    lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable && (u.lemma === lemma || u.surface === lemma)) hit = [li, ui] }));
+    if (!hit){ navigate(lemma); return }
+    current = { text, lines }; openUnit(hit[0], hit[1]);
+  } catch(e){ toast('載入失敗，請稍後再試') }
+}
+
 // ---------- 畫面：分析結果 ----------
 // ---------- 返回 ----------
 const navStack = [];
@@ -497,6 +624,7 @@ async function goBack(){
   const st = navStack.pop();
   if (!navStack.length) $('#bBack').style.display = 'none';
   if (!st) return;
+  if (st.tab === 'saved' || st.tab === 'review') { setTab(st.tab); window.scrollTo(0, st.scroll || 0); return }
   if (st.tab === 'exp') {
     setTab('exp');
     if (st.open && ex.res && ex.res.analysis) openUnit('ex', st.open.ui, { noCount: true });
@@ -510,10 +638,20 @@ async function goBack(){
   }
 }
 
+const MAXLEN = 300;
+let SEG = null;   // 長文分段 {parts, i}
+function splitLong(t){
+  const sents = t.match(/[^。！？!?\n]+[。！？!?]*\n?|\n/g) || [t], out = []; let cur = '';
+  sents.forEach(x => { while (x.length > MAXLEN){ if (cur){ out.push(cur); cur = '' } out.push(x.slice(0, MAXLEN)); x = x.slice(MAXLEN) }
+    if ((cur + x).length > MAXLEN){ out.push(cur); cur = x } else cur += x });
+  if (cur.trim()) out.push(cur);
+  return out.map(x => x.trim()).filter(Boolean);
+}
 async function run(text, opts={}){
   onListPage = false;
   text = (text||'').trim();
   if (!text) return;
+  if (!opts.seg){ SEG = null; if (text.length > MAXLEN){ const parts = splitLong(text); if (parts.length > 1){ SEG = { parts, i: 0 }; toast('內容較長，已分成 ' + parts.length + ' 段'); text = parts[0] } } }
   closeSheet();
   main.innerHTML = '<p class="hint"><span class="spin"></span> 分析中</p>';
   const url = new URL(location); url.searchParams.set('q', text); url.searchParams.delete('k');
@@ -682,6 +820,7 @@ function revPool(){
 }
 function showReview(){
   onListPage = false;
+  if (rv && rv.qs && rv.i < rv.qs.length){ revQ(); return }
   const pool = revPool(), srs = LS.get('jl_srs', {}), now = Date.now();
   const due = pool.filter(x => srs[x.lemma] && srs[x.lemma].due <= now).sort((a,b)=>srs[a.lemma].due - srs[b.lemma].due);
   const fresh = pool.filter(x => !srs[x.lemma]).sort((a,b)=>(b.saved?2:0)+(b.n||0) - ((a.saved?2:0)+(a.n||0)));
@@ -732,7 +871,7 @@ function revQ(){
       <div class="row ibrow"><div class="ibwrap"><span class="led on"></span><button class="ibtn" id="bRvBack"></button><span class="iblab">返回</span></div></div>`;
     $('#bRvBack').onclick = showReview; return;
   }
-  const q = rv.qs[rv.i], top = `<div class="rvtop"><span>${rv.i+1}／${rv.qs.length}</span>${revMeter()}</div>`;
+  const q = rv.qs[rv.i], top = `<div class="rvtop"><span><a href="#" id="rvQuit" class="rvquit">✕ 離開</a>　${rv.i+1}／${rv.qs.length}</span>${revMeter()}</div>`;
   if (q.t === 'acc'){
     const w = q.w, m = morae(w.reading);
     main.innerHTML = top + `<div class="rvcard"><span class="rvsrc">${w.saved ? '你收藏過' : '你查過 ' + (w.n||1) + ' 次'}</span>
@@ -778,12 +917,13 @@ function revQ(){
     $('#bRvSave').onclick = () => { const ws = LS.get('jl_words', []); if (!ws.some(x=>x.lemma===d.word)){ ws.unshift({ lemma: d.word, reading: d.reading, acc: Number.isInteger(d.acc) ? String(d.acc) : '', meaning: d.meaning, sentence: d.example || d.word, t: Date.now() }); LS.set('jl_words', ws); markDirty() } $('#ledRvSave').classList.add('on'); toast('已收藏') };
     $('#bRvKnow').onclick = () => { const k = LS.get('jl_known', {}); k[d.word] = Date.now(); LS.set('jl_known', k); $('#ledRvKnow').classList.add('on'); toast('之後不會再出現') };
   }
+  const rq = $('#rvQuit'); if (rq) rq.onclick = e => { e.preventDefault(); resetSayBtn(); rv = null; showReview() };
   window.scrollTo(0,0);
 }
 
 function render(){
   
-  let html = '';
+  let html = '<div class="rcard">' + (SEG ? `<div class="segnav"><button id="segP"${SEG.i?'':' disabled'}>‹</button><span>第 ${SEG.i+1}／${SEG.parts.length} 段</span><button id="segN"${SEG.i<SEG.parts.length-1?'':' disabled'}>›</button></div>` : '');
   const counts = LS.get('jl_counts', {});
   let gpos = 0;
   current.lines.forEach((ln, li) => {
@@ -816,8 +956,10 @@ function render(){
     }
     html += '</div>';
   });
-  html += `<div class="row ibrow"><div class="ibwrap"><span class="led" id="ledSay"></span><button class="say ibtn red" id="bSay" aria-label="朗讀"></button><span class="iblab" id="lSay">朗讀</span></div><div class="ibwrap"><span class="led" id="ledStruct"></span><button class="ibtn" id="bStruct" aria-label="分析"></button><span class="iblab">分析</span></div><div class="ibwrap"><span class="led" id="ledSave"></span><button class="ibtn" id="bSaveSent" aria-label="收藏"></button><span class="iblab">收藏</span></div><div class="ibwrap"><span class="led" id="ledEdit"></span><button class="ibtn" id="bEdit" aria-label="修改"></button><span class="iblab">修改</span></div></div><div id="ambnote"></div><div id="struct"></div><div id="trans"></div>`;
+  html += `<div class="row ibrow"><div class="ibwrap"><span class="led" id="ledSay"></span><button class="say ibtn red" id="bSay" aria-label="朗讀"></button><span class="iblab" id="lSay">朗讀</span></div><div class="ibwrap"><span class="led" id="ledStruct"></span><button class="ibtn" id="bStruct" aria-label="分析"></button><span class="iblab">分析</span></div><div class="ibwrap"><span class="led" id="ledSave"></span><button class="ibtn" id="bSaveSent" aria-label="收藏"></button><span class="iblab">收藏</span></div><div class="ibwrap"><span class="led" id="ledEdit"></span><button class="ibtn" id="bEdit" aria-label="修改"></button><span class="iblab">修改</span></div></div><div id="ambnote"></div><div id="trans"></div></div>`;
   main.innerHTML = html;
+  { const st = $('#struct'); st.innerHTML = ''; delete st.dataset.loaded; closeOvl() }
+  if (SEG){ const go = d => { SEG.i += d; run(SEG.parts[SEG.i], { seg: true }) }; $('#segP').onclick = () => go(-1); $('#segN').onclick = () => go(1) }
   main.querySelectorAll('.pitch.small').forEach(el => el.style.fontSize = '12px');
   loadDisambig();
   main.onclick = e => {
@@ -855,13 +997,15 @@ function openUnit(li, ui, oo={}){
   const isKanaTitle = u.lemma_reading === u.lemma || u.kind === 'grammar' || u.kind === 'particle';
   const showForm = u.surface !== u.lemma && !['grammar','particle'].includes(u.kind);
   const stars = u.freq ? `<span class="stars dots" title="使用頻率（wordfreq 語料統計）">${'<i class="d on"></i>'.repeat(u.freq.stars)}${'<i class="d"></i>'.repeat(5-u.freq.stars)}</span>` : '';
-  let h = `${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)} <button class="say mini" data-say="${esc(u.kind==='grammar'?u.surface:u.lemma)}" title="朗讀"></button></div>
+  const catLab = u.kind === 'grammar' ? '文法' : u.kind === 'particle' ? '助詞' : (u.expression ? '單詞・' + esc(u.pos||'') : '單詞・' + esc(u.pos||''));
+  let h = `<button class="cardx" id="cX" aria-label="關閉">✕</button><div class="cgrill"></div><div class="chead"><span>${catLab}</span>${stars ? `<span class="cfreq">${stars}<em>使用頻率</em></span>` : ''}</div>${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)}</div>
     ${isKanaTitle ? '' : `<div class="reading">${esc(u.lemma_reading)}</div>`}
     ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say mini" data-say="${esc(u.surface)}" title="朗讀本句形"></button></div>` : ''}
     ${u.kanji_forms ? `<div class="form">漢字寫法：${u.kanji_forms.map(k=>`<a href="#" class="pairlink jaf" data-w="${esc(k)}">${esc(k)}</a>`).join('、')}${u.kanji_forms.length>1?'<span class="hint">（視乎語境）</span>':''}</div>` : ''}
     ${u.pair ? `<div class="form">對應${esc(u.pair.type)}：<a href="#" class="pairlink jaf" data-w="${esc(u.pair.word)}">${esc(u.pair.word)}</a>${u.pair.reading?`（${esc(u.pair.reading)}）`:''}</div>` : ''}
     ${seenN >= 2 ? `<div class="seencnt">已查過 ${seenN} 次${seenN>=3 && !LS.get('jl_words',[]).some(w=>w.lemma===u.lemma) ? '，建議收藏' : ''}</div>` : ''}
-    <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.jlpt?`<span class="tag jlpt">JLPT ${esc(u.jlpt)}</span>`:''}${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}${u.script && u.script.kana_pct>=15 ? `<span class="tag" title="wordfreq 語料中假名寫法約佔 ${u.script.kana_pct}%">${esc(u.script.label)}（假名 ${u.script.kana_pct}%）</span>`:''}${stars?`<span class="freq">${stars}<span class="hint" style="font-size:11px">使用頻率</span></span>`:''}</div>`;
+    <div class="tags"><span class="tag">${esc(u.pos)}</span>${u.jlpt?`<span class="tag jlpt">JLPT ${esc(u.jlpt)}</span>`:''}${u.proper?`<span class="tag proper">${esc(u.proper)}</span>`:''}${u.suffix?`<span class="tag">＋${esc(u.suffix)}</span>`:''}${u.script && u.script.kana_pct>=15 ? `<span class="tag" title="wordfreq 語料中假名寫法約佔 ${u.script.kana_pct}%">${esc(u.script.label)}（假名 ${u.script.kana_pct}%）</span>`:''}</div>
+    <div class="row ibrow small cbtns"><div class="ibwrap"><span class="led"></span><button class="ibtn red" id="cSay" aria-label="朗讀"></button><span class="iblab">朗讀</span></div><div class="ibwrap"><span class="led" id="ledCSave"></span><button class="ibtn" id="bSave" aria-label="收藏"></button><span class="iblab" id="lCSave">收藏</span></div></div>`;
 
   // 重音
   if (u.kind !== 'grammar' && u.kind !== 'particle'){
@@ -917,13 +1061,16 @@ function openUnit(li, ui, oo={}){
   }
   // AI
   h += `<div class="sec ai" id="ai"><h3>解釋</h3><p class="hint"><span class="spin"></span> AI 解釋生成中…</p></div>
-        <div class="row"><button id="bSave">收藏${u.expression ? '「' + esc(u.lemma) + '」' : ''}</button><button id="bReport">報錯</button></div><div id="repPanel" style="display:none" class="phrasebox"><p class="hint">哪方面有誤？</p><div class="row" id="repTypes"><button data-t="重音">重音</button><button data-t="意思">意思／解釋</button><button data-t="讀音">讀音</button><button data-t="斷詞">斷詞／分詞</button><button data-t="其他">其他</button></div><textarea id="repNote" rows="2" placeholder="正確答案或說明（例如：前宙＝前空翻；重音應為 0）" style="width:100%;font:inherit;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#fff"></textarea><div class="row" style="margin-top:6px"><button id="repSend" class="primary">送出</button><button id="repCancel">取消</button></div></div>`;
+        <div class="repwrap"><button id="bReport" class="pill">報錯</button></div><div id="repPanel" style="display:none" class="phrasebox"><p class="hint">哪方面有誤？</p><div class="row" id="repTypes"><button data-t="重音">重音</button><button data-t="意思">意思／解釋</button><button data-t="讀音">讀音</button><button data-t="斷詞">斷詞／分詞</button><button data-t="其他">其他</button></div><textarea id="repNote" rows="2" placeholder="正確答案或說明（例如：前宙＝前空翻；重音應為 0）" style="width:100%;font:inherit;margin-top:8px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#fff"></textarea><div class="row" style="margin-top:6px"><button id="repSend" class="primary">送出</button><button id="repCancel">取消</button></div></div>`;
   body.innerHTML = h;
+  { const cs = $('#cSay'); cs.onclick = ev => { ev.stopPropagation(); speak(u.kind==='grammar'?u.surface:u.lemma) } }
+  if (LS.get('jl_words',[]).some(w=>w.lemma===u.lemma)){ $('#ledCSave').classList.add('on'); $('#lCSave').textContent = '已收藏' }
+  $('#cX').onclick = ev => { ev.preventDefault(); ev.stopPropagation(); closeSheet() };
   const cb = $('#cBack'); if (cb) cb.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); goBack() };
   body.querySelectorAll('.homolink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.pairlink').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   body.querySelectorAll('.say').forEach(b => { if (b.classList.contains('mini')) b.innerHTML = ICON.play; b.onclick = ev => { ev.stopPropagation(); if (b.classList.contains('mini')) toggleSpeak(b, b.dataset.say, ''); else speak(b.dataset.say) } });
-  sheet.classList.add('open');
+  sheet.classList.add('open'); if ($('#ovl')) { $('#ovl').classList.remove('open'); dimSync() }
   sheet.scrollTop = 0;
   $('#bSave').onclick = () => saveWord(u, sentence);
   let repType = '';
@@ -1008,7 +1155,12 @@ async function loadAI(u, sentence){
   }
 }
 
-function closeSheet(){ openState = null; sheet.classList.remove('open'); main.querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on')) }
+document.addEventListener('click', e => { const ov = $('#ovl'); if (ov && ov.classList.contains('open') && !e.target.closest('#ovl,#bStruct,.tabbar')) closeOvl() });
+document.addEventListener('click', e => { if (e.target.closest('#ovlX')) { e.preventDefault(); closeOvl() } });
+document.addEventListener('click', e => { if (!sheet.classList.contains('open')) return; if (e.target.closest('#sheet,.tok,.tabbar,#bBack')) return; closeSheet() });
+function setTabH(){ const t = document.querySelector('.tabbar'); if (t) document.documentElement.style.setProperty('--tabh', t.offsetHeight + 'px') }
+window.addEventListener('resize', setTabH); setTimeout(setTabH, 0); setTimeout(setTabH, 800);
+function closeSheet(){ openState = null; sheet.classList.remove('open'); if (typeof dimSync === 'function' && $('#ovl')) dimSync(); main.querySelectorAll('.tok.on').forEach(x=>x.classList.remove('on')) }
 // 點擊卡片以外地方收起
 document.addEventListener('click', e => {
   if (sheet.classList.contains('open') && !sheet.contains(e.target) && !e.target.closest('.tok.click')) closeSheet();
@@ -1022,10 +1174,11 @@ sheet.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0]
 function saveWord(u, sentence){
   const words = LS.get('jl_words', []);
   const acc = u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n).join('・') : '';
-  words.unshift({ lemma:u.lemma, reading:u.lemma_reading, acc, sentence, surface:u.surface,
-                  meaning: u._ai?.context_zh || '', t: Date.now() });
+  if (words.some(w => w.lemma === u.lemma && w.sentence === sentence)){ toast('已在收藏中'); return }
+  words.unshift({ lemma:u.lemma, reading:u.lemma_reading, acc, sentence, surface:u.surface, pos: u.pos || '', cat: u.expression || u.kind === 'grammar' ? 'phrase' : 'word',
+                  freq: u.freq ? u.freq.stars : null, jlpt: u.jlpt || '', meaning: u._ai?.context_zh || '', t: Date.now() });
   LS.set('jl_words', words); markDirty();
-  $('#bSave').textContent = '✓ 已收藏';
+  const l = $('#ledCSave'); if (l) l.classList.add('on'); const lb = $('#lCSave'); if (lb) lb.textContent = '已收藏'; toast('已收藏');
 }
 // ---------- 報錯（送到伺服器，不在介面顯示）----------
 (function(){ const old = LS.get('jl_reports', []); if (old.length){ LS.set('jl_reports_pending', LS.get('jl_reports_pending', []).concat(old)); LS.set('jl_reports', []) } })();
@@ -1042,7 +1195,7 @@ async function sendReports(items){
 function savePhrase(ja, reading, zh, sentence, btn){
   const words = LS.get('jl_words', []);
   if (!words.some(w => w.lemma === ja && w.sentence === sentence))
-    words.unshift({ lemma:ja, reading, acc:'', sentence, surface:ja, meaning:zh, kind:'phrase', t: Date.now() });
+    words.unshift({ lemma:ja, reading, acc:'', sentence, surface:ja, meaning:zh, kind:'phrase', cat: ja === sentence ? 'sent' : 'phrase', t: Date.now() });
   LS.set('jl_words', words); markDirty();
   if (btn){ if (btn.classList.contains('ibtn')){ toast('已收藏'); const d = btn.parentNode.querySelector('.led'); if (d) d.classList.add('on') } else btn.textContent = '✓ 已收藏' }
 }
@@ -1060,31 +1213,92 @@ function showList(){
     $('#bTk2').onclick = async () => { const v = $('#tk2').value.trim(); if (!v) return; LS.set('jl_token', v); await syncNow(); showList() };
   } else { st.textContent = syncOn ? ('已啟用跨裝置同步' + (at ? '・最後同步：' + new Date(at).toLocaleString('zh-HK') : '')) : '未啟用跨裝置同步（資料只保存在此裝置）'; main.appendChild(st) } }, 0);
   
+  renderSaved();
+  sendReports([]);  // 補送之前未送出的報錯
+}
+// ---------- 收藏：疊卡 ----------
+const SV = { cat: 'word', sort: 'new', pos: 'all', q: '', hits: null, shown: 30 };
+function wCat(w){
+  if (w.cat) return w.cat;
+  if (w.kind === 'phrase') return (w.lemma === w.sentence || /[。！？]$/.test(w.lemma) || w.lemma.length > 14) ? 'sent' : 'phrase';
+  return 'word';
+}
+function wPos(w){ const p = w.pos || ''; if (/名詞/.test(p)) return 'n'; if (/動詞/.test(p)) return 'v'; if (/形容/.test(p)) return 'a'; return 'o' }
+function wAcc(w){ const m = String(w.acc||'').match(/^\d+/); return m ? +m[0] : null }
+function svItems(){
+  const all = LS.get('jl_words', []).map((w, i) => Object.assign({ _i: i }, w));
+  let xs = all.filter(w => wCat(w) === SV.cat);
+  if (SV.cat === 'word' && SV.pos !== 'all') xs = xs.filter(w => wPos(w) === SV.pos);
+  if (SV.hits) xs = xs.filter(w => SV.hits.includes(w._i));
+  else if (SV.q){ const q = SV.q.toLowerCase(); xs = xs.filter(w => [w.lemma, w.reading, w.meaning, w.sentence].some(f => (f||'').toLowerCase().includes(q))) }
+  const srs = LS.get('jl_srs', {});
+  if (SV.sort === 'new') xs.sort((x, y) => (x.t||0) - (y.t||0));
+  else if (SV.sort === 'old') xs.sort((x, y) => (y.t||0) - (x.t||0));
+  else if (SV.sort === 'due') xs.sort((x, y) => ((srs[y.lemma]||{}).due || 9e15) - ((srs[x.lemma]||{}).due || 9e15));
+  else xs.sort((x, y) => (y.reading||y.lemma).localeCompare(x.reading||x.lemma, 'ja'));
+  return xs;   // 最後一張＝最面
+}
+function freqDots(n){ return n ? `<span class="cfreq">${'<i class="d on"></i>'.repeat(n)}${'<i class="d"></i>'.repeat(5-n)}<em>使用頻率</em></span>` : '' }
+function renderSaved(){
+  const all = LS.get('jl_words', []), cnt = c => all.filter(w => wCat(w) === c).length;
+  const xs = svItems(), show = xs.slice(-SV.shown), hidden = xs.length - show.length;
+  const catN = { word: '單詞', phrase: '固定說法', sent: '句子' }, sortN = { new: '最新', old: '最舊', due: '要溫習', abc: '五十音' }, posN = { all: '全部', n: '名詞', v: '動詞', a: '形容詞', o: '其他' };
+  let h = `<div class="seg3">${Object.entries(catN).map(([k, n]) => `<button data-cat="${k}" class="${SV.cat===k?'on':''}">${n}<small>${cnt(k)}</small></button>`).join('')}</div>
+    <div class="svbar"><label>排序：<select id="svsort">${Object.entries(sortN).map(([k, n]) => `<option value="${k}"${SV.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>${SV.cat === 'word' ? `<label class="svpos">詞性：<select id="svpos">${Object.entries(posN).map(([k, n]) => `<option value="${k}"${SV.pos===k?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}<span class="svlinks"><a href="#" id="bSvFind"${SV.open||SV.q?' class="on"':''}>搜尋</a><a href="#" id="bExport">匯出</a></span></div>
+    <div class="svsearch"${SV.open||SV.q?'':' style="display:none"'}><input id="svq" placeholder="搜尋日文或中文" value="${esc(SV.q)}"></div>
+`;
+  if (!xs.length){
+    h += SV.q ? `<div class="svempty"><p class="hint">找不到「${esc(SV.q)}」。</p>${SV.hits ? '' : '<button class="pill" id="svAi">按意思搜尋</button>'}</div>` : '<p class="hint" style="margin-top:20px">尚未有收藏。查字時按「收藏」即可。</p>';
+  } else {
+    h += '<div class="deck">' + (hidden ? `<div class="deckpile" id="svMore">${'<i></i>'.repeat(Math.min(6, hidden))}<span>向下拉載入較舊的 ${hidden} 張</span></div>` : '');
+    h += show.map((w, k) => {
+      const top = k === show.length - 1, acc = wAcc(w);
+      const rd = w.reading && w.reading !== w.lemma ? esc(w.reading) : '';
+      const dep = show.length - 1 - k, dcl = dep === 0 ? '' : dep <= 4 ? ' d' + dep : ' dx';
+      const lab = SV.cat === 'word' ? '單詞' + (w.pos ? '・' + esc(w.pos.split('・')[0]) : '') : catN[SV.cat];
+      return `<div class="swrap scard${top?' top':''}${dcl}" style="z-index:${k+1}"><button class="sdel" data-del="${w._i}">刪除</button><div class="item" data-i="${w._i}">
+        <div class="chead"><span>${lab}</span>${freqDots(w.freq)}</div>
+        <div class="sw"><b class="ja">${esc(w.lemma)}</b>${SV.cat === 'sent' ? '' : `<span class="ja">${rd}</span>${acc !== null ? `<em>${acc}</em>` : ''}`}</div>
+        <div class="sm">${esc(w.meaning||'')}</div>
+        ${w.sentence && w.sentence !== w.lemma ? `<div class="ss ja">${esc(w.sentence)}</div>` : ''}
+        ${top ? '<div class="shint">點按查看完整卡片・向下拉查看舊卡片・向左滑動刪除</div>' : ''}</div></div>`;
+    }).join('') + '</div>';
+  }
+  main.innerHTML = h;
+  main.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SV.cat = b.dataset.cat; SV.shown = 30; renderSaved() });
+  { const sp = $('#svpos'); if (sp) sp.onchange = e => { SV.pos = e.target.value; renderSaved() } }
+  $('#svsort').onchange = e => { SV.sort = e.target.value; renderSaved() };
+  $('#bSvFind').onclick = ev => { ev.preventDefault(); if (SV.open || SV.q){ SV.open = false; SV.q = ''; SV.hits = null; renderSaved() } else { SV.open = true; renderSaved(); $('#svq').focus() } };
+  const q = $('#svq'); let qt = null;
+  q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { SV.q = q.value.trim(); SV.hits = null; renderSaved(); const n = $('#svq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 250) };
+  const ai = $('#svAi'); if (ai) ai.onclick = async () => {
+    ai.disabled = true; ai.textContent = '搜尋中';
+    const items = LS.get('jl_words', []).map((w, i) => ({ i, ja: w.lemma, zh: w.meaning || '' })).filter((w, i) => wCat(LS.get('jl_words', [])[i]) === SV.cat);
+    try { const r = await api('/api/saved_search', { q: SV.q, items }); SV.hits = r.hits || []; if (!SV.hits.length) toast('找不到意思相近的收藏'); renderSaved() } catch(e){ ai.disabled = false; ai.textContent = '按意思搜尋'; toast('搜尋失敗') }
+  };
+  const more = $('#svMore'); if (more) more.onclick = () => { SV.shown += 30; renderSaved() };
   const words = LS.get('jl_words', []);
-  main.innerHTML = words.length ? '<div class="exrow"><div class="ibwrap"><button class="ibtn red" id="bExport" aria-label="匯出（CSV，可匯入 Anki）"></button><span class="iblab">匯出</span></div></div><div class="list">' + words.map((w,i)=>
-    `<div class="swrap"><button class="sdel" data-del="${i}">刪除</button><div class="item" data-i="${i}"><b>${esc(w.lemma)}</b>${w.reading && w.reading!==w.lemma ? '　'+esc(w.reading) : ''} ${w.acc ? `<span class="num">${esc(w.acc)}</span>` : ''}
-     <div class="mean">${esc(w.meaning)}</div>${w.sentence && w.sentence!==w.lemma ? `<div class="s">${esc(w.sentence)}</div>` : ''}</div></div>`).join('') + '</div>'
-    : '<p class="hint">尚未有收藏。查字時按「收藏」即可。</p>';
   main.onclick = e => {
     const d = e.target.closest('.sdel');
     if (d){ const w = words[+d.dataset.del]; const del = LS.get('jl_words_deleted', {}); del[w.lemma + '|' + w.sentence] = Date.now(); LS.set('jl_words_deleted', del);
-      const all = LS.get('jl_words', []).filter(x => !(x.lemma === w.lemma && x.sentence === w.sentence)); LS.set('jl_words', all); markDirty(); toast('已刪除'); showList(); return }
+      const all2 = words.filter(x => !(x.lemma === w.lemma && x.sentence === w.sentence)); LS.set('jl_words', all2); markDirty(); toast('已刪除'); renderSaved(); return }
     const it = e.target.closest('.item'); if (!it) return;
     if (it.parentNode.classList.contains('open')){ it.parentNode.classList.remove('open'); return }
-    const w = words[+it.dataset.i]; navigate(w.sentence || w.lemma, { openLemma: w.lemma }) };
-  // 向左掃顯示刪除
+    const w = words[+it.dataset.i]; navigate(w.sentence || w.lemma, { openLemma: wCat(w) === 'sent' ? null : w.lemma }) };
   main.querySelectorAll('.swrap').forEach(sw => {
     let x0 = null, y0 = null;
     sw.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true });
     sw.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ main.querySelectorAll('.swrap.open').forEach(o => o !== sw && o.classList.remove('open')); sw.classList.toggle('open', dx < 0) } x0 = null });
   });
-  sendReports([]);  // 補送之前未送出的報錯
-
+  // 向上捲到頂再拉：載入較舊卡片
+  if (more){ const io = new IntersectionObserver(es => { if (es[0].isIntersecting && SV.shown < xs.length){ const h0 = document.body.scrollHeight; SV.shown += 30; io.disconnect(); renderSaved(); window.scrollBy(0, document.body.scrollHeight - h0) } }); setTimeout(() => io.observe(more), 600) }
+  if (xs.length > 3) setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 0);
   const be = $('#bExport');
-  if (be) be.onclick = () => {
-    const q = s => '"' + String(s??'').replace(/"/g,'""') + '"';
-    const csv = words.map(w => [w.lemma, w.reading, w.acc, w.meaning, w.sentence].map(q).join(',')).join('\n');
+  if (be) be.onclick = ev => { ev.preventDefault();
+    const all3 = LS.get('jl_words', []);
+    const qq = s => '"' + String(s??'').replace(/"/g,'""') + '"';
+    const csv = all3.map(w => [w.lemma, w.reading, w.acc, w.meaning, w.sentence].map(qq).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿'+csv], {type:'text/csv'}));
     a.download = 'tango.csv'; a.click();
@@ -1093,9 +1307,13 @@ function showList(){
 
 // ---------- 拆解句子 ----------
 const ROLE_COLOR = {'主語':'#3b6ea5','賓語':'#5d7f3a','述語':'#e8501f','修飾':'#8a6d3b','補充':'#7d7b76','連接':'#7d7b76','時間地點':'#6a5a8c','話題':'#3b6ea5'};
+function openOvl(){ closeSheet(); $('#ovl').classList.add('open'); $('#ovl').scrollTop = 0; dimSync(); const ld = $('#ledStruct'); if (ld) ld.classList.add('on') }
+function closeOvl(){ $('#ovl').classList.remove('open'); dimSync(); const ld = $('#ledStruct'); if (ld) ld.classList.remove('on') }
+function dimSync(){ $('#dimbg').classList.toggle('on', sheet.classList.contains('open') || $('#ovl').classList.contains('open')) }
 async function loadStruct(){
   const box = $('#struct'); if (!box) return;
-  if (box.dataset.loaded){ const show = box.style.display === 'none'; box.style.display = show ? '' : 'none'; const ld = $('#ledStruct'); if (ld) ld.classList.toggle('on', show); return }
+  openOvl();
+  if (box.dataset.loaded) return;
   if (!token()){ box.innerHTML = '<p class="err">請先設定通行碼。</p>'; return }
   box.innerHTML = '<div class="card2"><span class="hint"><span class="spin"></span> 分析中</span></div>';
   try {
@@ -1115,7 +1333,7 @@ async function loadStruct(){
     }
     if (r.tip) h += `<div class="lab" style="margin-top:16px">閱讀竅門</div><div class="stip">${esc(r.tip)}</div>`;
     box.innerHTML = h + '</div>';
-    box.dataset.loaded = '1'; $('#bStruct').classList.add('done'); const ld = $('#ledStruct'); if (ld) ld.classList.add('on');
+    box.dataset.loaded = '1';
   } catch(e){ box.innerHTML = `<div class="card2 err">${esc(e.message)}</div>` }
 }
 
@@ -1165,7 +1383,7 @@ document.querySelectorAll('.tabbar div').forEach(d => d.onclick = () => {
   if (d.dataset.tab === 'read' && curTab === 'read'){ closeSheet(); showInput(); window.scrollTo(0,0); return }
   const from = curTab;
   setTab(d.dataset.tab);
-  if (d.dataset.tab === 'read' && (from === 'saved' || from === 'review')){ if (current) render(); else showInput() }
+  if (d.dataset.tab === 'read' && from !== 'read' && !(main.querySelector('#ta') || main.querySelector('#bSay'))){ if (current && current.lines && current.lines.length) render(); else showInput() }
 });
 
 // ---------- 表達 ----------
