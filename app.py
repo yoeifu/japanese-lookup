@@ -203,8 +203,8 @@ async def _ask_raw(prompt: str, strong: bool = False):
                 {"word": "手応え", "reading": "てごたえ", "level": "N2", "meaning": "做完之後感覺到的把握", "distractors": ["事前的心理準備", "對結果的失望", "旁人的評價"], "example": "今回の面接は手応えがあった。", "example_zh": "今次面試覺得有把握。", "why": "與你查過的「やり遂げる」一樣，描述做事之後的感受。"},
                 {"word": "途方に暮れる", "reading": "とほうにくれる", "level": "N1", "meaning": "走投無路、不知如何是好", "distractors": ["猶豫不決", "心情低落", "迷失方向"], "example": "道に迷って途方に暮れた。", "example_zh": "迷了路，不知如何是好。", "why": "比你查過的「戸惑い」程度更強。"},
                 {"word": "一環", "reading": "いっかん", "level": "N1", "meaning": "（計劃的）一部分", "distractors": ["一次過、一口氣", "唯一的方法", "整體方針"], "example": "研修の一環として工場を見学した。", "example_zh": "作為培訓的一部分參觀了工廠。", "why": "與你查過的「一元的」一樣，常見於公司文件。"}],
-              "own": [{"lemma": "戸惑う", "gloss": "不知所措、困惑", "distractors": ["猶豫不決", "長期苦惱", "驚慌逃走"]},
-                      {"lemma": "通う", "gloss": "定期往返", "distractors": ["偶然經過", "搬家遷居", "短暫停留"]},
+              "own": [{"lemma": "戸惑う", "gloss": "不知所措、困惑", "distractors": ["猶豫不決", "長期苦惱", "驚慌逃走"], "ex": "新しいシステムの操作に戸惑う社員が多い。", "ex_word": "戸惑う", "ex_zh": "很多員工對新系統的操作感到無所適從。", "near": ["迷う", "悩む", "慌てる"]},
+                      {"lemma": "通う", "gloss": "定期往返", "distractors": ["偶然經過", "搬家遷居", "短暫停留"], "ex": "週に三回ジムに通っている。", "ex_word": "通って", "ex_zh": "每星期去三次健身室。", "near": ["寄る", "訪れる", "戻る"]},
                       {"lemma": "東京", "gloss": "日本首都", "distractors": ["日本古都", "北海道首府", "九州大城市"]}]}
         if "日語讀音專家" in prompt:
             out = []
@@ -907,19 +907,65 @@ async def tts_timed(text: str, k: str = "", rate: str = "-10%"):
 
 # ---------- 溫習：延伸題＋新發現 ----------
 REVIEW_PROMPT = """所有中文（題目、選項、解釋、例句翻譯、推薦原因）必須使用繁體中文書面語，不可使用粵語口語字（如 係、嘅、唔、咗、點、睇）。
-學習者是以粵語為母語的日語學習者（約 JLPT {level}）。以下是他最近查過的日文詞：
+學習者是以粵語為母語的日語學習者（推算詞彙程度：{level}）。以下是他最近查過的日文詞：
 {words}
 
 請出兩類溫習內容，只輸出 JSON。
 A. extend（{n_ext} 題）：由上面的詞延伸，優先次序：①同一意思在不同場合的說法（商務／敬語／口語） ②近義詞的語感分別 ③常用搭配 ④成對或相反的詞。不要只出「同一個漢字」的詞。
   重要：正確答案不可以是上面列表中的詞本身（否則學習者憑記憶就能答對），要考的是延伸出來的新說法或分別；每題延伸自不同的詞，題目之間不可重複。每題是四選一的選擇題：
   {{"base":"延伸自哪個詞","kind":"場合說法／近義分別／常用搭配／相對詞","question":"繁體中文題目（具體情境）","sentence":"相關日文句子，可留空","options":["日文選項1","日文選項2","日文選項3","日文選項4"],"answer":正確選項的索引數字(0-3),"explain":"繁體中文解釋，一至兩句"}}
-B. discover（{n_dis} 個）：書店效應——在書店隨手翻到、帶來啟發的新詞。不限程度：可以是較深的書面語、成語、四字熟語、慣用句，也可以是較淺但他可能忽略的生活用語、新詞或流行語；目標是「有趣、有用、會令人想收藏」。最好與他查過的詞在主題、場合或語感上有聯繫，但可以跳出原本的範圍。各詞之間要有變化，不要全是同一類。level 欄照實標示該詞大約的程度（N1-N5，超出 JLPT 範圍的寫「N1+」）。
-  {{"word":"新詞","reading":"平假名讀音","level":"N1-N5","meaning":"繁體中文意思（十二字以內）","distractors":["三個容易混淆、但意思錯誤的繁體中文意思（同樣長度）"],"example":"自然的日文例句","example_zh":"例句中譯","why":"繁體中文，一句：為甚麼推薦這個詞（與他查過的哪些詞相關）"}}
-C. own（只處理列表中前 {n_own} 個詞，每個一項）：為「考意思」選擇題準備。
-  {{"lemma":"列表中的詞","gloss":"這個詞的核心意思，繁體中文，十二字以內，不要整句解釋","distractors":["三個意思相近、容易混淆但錯誤的繁體中文意思，長度與 gloss 相若"]}}
+B. discover（{n_dis} 個）：書店效應——在書店隨手翻到、帶來啟發的新詞。
+  重要：只可以從下面「候選詞」中挑選（全部是真實語料中常見、而且約在他程度邊緣的詞），不可自創候選以外的詞。挑「有趣、有用、會令人想收藏」的，最好與他查過的詞在主題、場合或語感上有聯繫；各詞之間要有變化。
+  src 欄用以下其中一個標籤描述這個詞最常見的場合：新聞常用、商務、書面語、日常生活、文學、慣用句、四字熟語、擬聲擬態、網絡流行。level 欄照實標示（N1-N5，超出的寫「N1+」）。
+  候選詞（詞｜讀音｜英文釋義）：
+{cands}
+  {{"word":"候選中的詞","src":"場合標籤","reading":"平假名讀音","level":"N1-N5","meaning":"繁體中文意思（十二字以內）","distractors":["三個容易混淆、但意思錯誤的繁體中文意思（同樣長度）"],"example":"自然的日文例句","example_zh":"例句中譯","why":"繁體中文，一句：為甚麼推薦這個詞（與他查過的哪些詞相關）"}}
+C. own（只處理列表中前 {n_own} 個詞，每個一項）：為溫習準備三種題目的材料。
+  {{"lemma":"列表中的詞","gloss":"這個詞的核心意思，繁體中文，十二字以內，不要整句解釋","distractors":["三個意思相近、容易混淆但錯誤的繁體中文意思，長度與 gloss 相若"],
+    "ex":"一句全新、自然、有足夠上下文的日文例句（不要用他原本查詢的句子），句中要用到這個詞","ex_word":"這個詞在 ex 句中實際出現的寫法（可能是活用形）","ex_zh":"ex 的繁體中文翻譯",
+    "near":["三個與這個詞意思或用法相近、但放在 ex 句中並不恰當的日文詞（辭書形）"]}}
 輸出格式：{{"extend":[...],"discover":[...],"own":[...]}}"""
 
+
+# ---------- 書店效應新字池（JMdict × wordfreq 真實詞頻）----------
+_POOL = None
+def disc_pool():
+    global _POOL
+    if _POOL is None:
+        try:
+            _POOL = json.load(open(os.path.join(os.path.dirname(__file__), "data", "disc_pool.json"), encoding="utf-8"))
+        except Exception:
+            _POOL = []
+    return _POOL
+
+def zipf_of(w):
+    fi = engine.freq_info(w)
+    return fi["zipf"] if fi else None
+
+LEVEL_LABEL = [(4.8, "約 N5"), (4.4, "約 N4"), (4.0, "約 N3"), (3.6, "約 N2"), (3.2, "約 N1"), (0, "N1 以上")]
+def level_label(f):
+    for t, lab in LEVEL_LABEL:
+        if f >= t:
+            return lab
+    return "N1 以上"
+
+def pick_candidates(frontier, exclude, recent, n=30):
+    """在程度邊緣（比 frontier 稍深）揀候選：一半與最近查過的字共用漢字，一半隨機。"""
+    import random
+    lo, hi = frontier - 0.55, frontier + 0.1
+    band = [x for x in disc_pool() if lo <= x[2] <= hi and x[0] not in exclude]
+    if len(band) < n:
+        band = [x for x in disc_pool() if frontier - 1.0 <= x[2] <= frontier + 0.3 and x[0] not in exclude]
+    kan = set(ch for w in recent for ch in w if "\u4e00" <= ch <= "\u9fff")
+    rel = [x for x in band if kan & set(x[0])]
+    random.shuffle(rel); random.shuffle(band)
+    out, seen = [], set()
+    for x in rel[: n // 2] + band:
+        if x[0] not in seen:
+            out.append(x); seen.add(x[0])
+        if len(out) >= n:
+            break
+    return out
 
 @app.post("/api/review/extra")
 async def review_extra(req: Request):
@@ -930,18 +976,30 @@ async def review_extra(req: Request):
     if not words:
         return {"extend": [], "discover": []}
     wl = "\n".join(f"- {w['lemma']}（{w.get('reading','')}）{w.get('meaning','')[:30]}" for w in words)
-    key = "rev2:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:" + ",".join(w["lemma"] for w in words)
+    try:
+        frontier = float(b.get("frontier", 3.8))
+    except Exception:
+        frontier = 3.8
+    exclude = set((b.get("exclude") or [])[:3000]) | {w["lemma"] for w in words}
+    cands = pick_candidates(frontier, exclude, [w["lemma"] for w in words]) if n_dis else []
+    cl = "\n".join(f"  {x[0]}｜{x[1]}｜{x[4]}" for x in cands) or "  （無）"
+    key = "rev3:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:{round(frontier, 1)}:" + ",".join(w["lemma"] for w in words)
     hit = cache_get(key)
     if hit is not None:
         return hit
-    res = await ask_claude(REVIEW_PROMPT.format(level=b.get("level", "N2"), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own))
+    res = await ask_claude(REVIEW_PROMPT.format(level=level_label(frontier), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own, cands=cl))
+    cmap = {x[0]: x for x in cands}
     ext = [x for x in (res.get("extend") or []) if isinstance(x.get("options"), list) and len(x["options"]) >= 2
            and isinstance(x.get("answer"), int) and 0 <= x["answer"] < len(x["options"])][:n_ext]
     dis = []
     for x in (res.get("discover") or [])[:n_dis]:
         w, r = x.get("word", ""), x.get("reading", "")
-        if not w:
-            continue
+        if not w or (cmap and w not in cmap and not os.environ.get("MOCK_AI")):
+            continue   # AI 不可自創候選以外的詞
+        if w in cmap:
+            r = r or cmap[w][1]; x["zipf"] = cmap[w][2]
+        else:
+            x["zipf"] = zipf_of(w)
         d = engine.dict_accent(w, r) or []
         d = [e for e in d if not r or e.get("reading") == r] or d
         x["acc"] = d[0]["accents"][0]["n"] if d and d[0].get("accents") else None
@@ -954,8 +1012,12 @@ async def review_extra(req: Request):
         if x.get("example"):
             x["example_ruby"] = engine.ruby(x["example"])
     own = [x for x in (res.get("own") or []) if x.get("lemma") and x.get("gloss") and isinstance(x.get("distractors"), list)][:n_own]
+    for x in own:
+        if x.get("ex"):
+            x["ex_ruby"] = engine.ruby(x["ex"])
     rb = {w["lemma"]: engine.ruby(w["sentence"]) for w in words[:n_own] if w.get("sentence") and len(w["sentence"]) <= 80 and w["sentence"] != w["lemma"]}
-    out = {"extend": ext, "discover": dis, "own": own, "ruby": rb}
+    zp = {w["lemma"]: zipf_of(w["lemma"]) for w in words}
+    out = {"extend": ext, "discover": dis, "own": own, "ruby": rb, "zipf": zp, "level": level_label(frontier)}
     cache_put(key, out)
     return out
 
