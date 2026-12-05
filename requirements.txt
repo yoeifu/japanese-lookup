@@ -4,3 +4,4 @@ uvicorn[standard]
 httpx
 wordfreq
 azure-cognitiveservices-speech
+opencc-python-reimplemented

@@ -297,6 +297,54 @@ mark.df{background:transparent;color:var(--accent);border-bottom:1.5px solid var
 .exrow{display:flex;justify-content:flex-end;margin:4px 2px 10px}
 .list .item .mean{font-size:14px;color:#4a5157;margin-top:2px}
 .list .item b{font-size:20px}
+.tipdim{position:fixed;inset:0;z-index:40;background:rgba(28,40,48,.08)}
+.tip{position:absolute;z-index:41;width:240px;background:#1c2830;color:#fff;font-size:14px;line-height:1.5;padding:10px 12px;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.25);animation:tipin .2s ease}
+.tip::before{content:"";position:absolute;top:-6px;left:calc(var(--ax) - 6px);border:6px solid transparent;border-top:0;border-bottom-color:#1c2830}
+.tipf{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:#aeb5ba}.tipf span:last-child{color:#f07a44}
+.tiphi{outline:2px solid var(--accent);outline-offset:3px}
+.tok.tiphi,.n.tiphi{border-radius:6px}
+@keyframes tipin{from{opacity:0;transform:translateY(-4px)}to{opacity:1}}
+
+header{position:relative!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:transparent!important}
+.scenes{flex-wrap:wrap!important;overflow:visible!important;gap:8px!important}
+.scenes button{flex:0 0 auto!important;width:auto!important;min-width:0!important;padding:7px 12px!important;font-size:14px!important}
+.swrap{position:relative;margin-bottom:10px;border-radius:4px;overflow:hidden}
+.swrap .item{position:relative;z-index:1;margin:0!important;transition:transform .2s ease}
+.swrap.open .item{transform:translateX(-84px)}
+.sdel{position:absolute;right:0;top:0;bottom:0;width:84px;border:0!important;border-radius:0!important;background:var(--accent)!important;color:#fff!important;box-shadow:none!important;font-size:15px}
+
+/* 溫習 */
+.rvtop{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);letter-spacing:.08em;margin:4px 2px 12px}
+.rvmeter{display:flex;gap:3px}.rvmeter i{width:12px;height:5px;border-radius:1px;background:#bfc2c4}.rvmeter i.done{background:#1c2830}.rvmeter i.on{background:var(--accent)}
+.rvcard{background:#e7e8e5;border-radius:4px;padding:18px;margin-bottom:16px}
+.rvq{font-size:13px;color:var(--sub);margin-bottom:10px}
+.rvbig{font-size:46px;text-align:center;margin:4px 0}
+.rvmix{display:flex;height:10px;border-radius:2px;overflow:hidden;margin:10px 0}
+.rvleg{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}.rvleg b{display:inline-block;width:8px;height:8px;border-radius:1px;margin-right:4px}
+.rvans{margin-top:14px;padding-top:12px;border-top:1px solid #c7c9cb;font-size:15px;line-height:1.7}.rvans .sub,.sub{color:var(--sub);font-size:14px}
+.rvsrc{display:inline-block;font-size:11px;border:1px solid #8e9398;color:#4a5157;border-radius:3px;padding:1px 7px;margin-bottom:12px}
+.rvsrc.ext{border-color:var(--accent);color:var(--accent)}.rvsrc.dis{border-color:#9aa0a5;color:#5f676d}
+.rvw{font-size:38px;font-weight:500;text-align:center;margin:6px 0}
+.rvs{font-size:18px;text-align:center;margin:4px 0 8px}
+.rvpitch{display:flex;justify-content:center;margin:6px 0}
+.rvkana{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.rvkana button{width:42px;height:42px;border-radius:50%!important;padding:0!important;font-size:19px;border:0!important;font-family:var(--jfont)!important;
+  background:radial-gradient(circle at 45% 35%,#f4f4f3,#d9dad9)!important;box-shadow:0 3px 2px -1px rgba(20,22,24,.6),0 5px 6px rgba(0,0,0,.2)!important}
+.rvkana button:active{transform:translateY(2px)}
+.rvkana button.ok{background:radial-gradient(circle at 45% 35%,#f07a44,#e4561e)!important;color:#fff}
+.rvkana button.ng{background:#bfc2c4!important;color:#777}
+.rvopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.rvopts.one{grid-template-columns:1fr}
+.rvopt{padding:12px!important;font-size:15px!important;text-align:center}.rvopt.ja{font-size:18px!important}
+.rvopt.ok{border-color:#3d7a4a!important;color:#2f6a3c!important;background:#e3ece4!important}.rvopt.ng{border-color:var(--accent)!important;color:var(--accent)!important}
+.tabbar{gap:34px!important}
+
+/* 底部分頁：與主按鈕同款實體圓掣（中灰） */
+.tabbar div b{width:30px!important;height:30px!important;border-radius:50%!important;border:0!important;margin:2px auto 5px!important;
+  background:radial-gradient(circle at 45% 35%,#d6d9db 0,#c3c7ca 60%,#b3b7bb 100%)!important;
+  box-shadow:0 3px 2px -1px rgba(20,22,24,.7),0 5px 6px rgba(20,22,24,.3),0 8px 10px rgba(0,0,0,.14),inset 0 1px 1px rgba(255,255,255,.55)!important;
+  transition:transform .07s,box-shadow .07s}
+.tabbar div b svg{display:none!important}
+.tabbar div.on b,.tabbar div:active b{transform:translateY(2.5px);box-shadow:0 1px 1px rgba(20,22,24,.5),0 2px 3px rgba(0,0,0,.2),inset 0 1px 2px rgba(0,0,0,.15)!important}
 </style>
 </head>
 <body>
@@ -306,7 +354,7 @@ mark.df{background:transparent;color:var(--accent);border-bottom:1.5px solid var
 </header>
 <main id="main"></main>
 <main id="exp" style="display:none"></main>
-<nav class="tabbar"><div class="on" data-tab="read"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg></b>解讀</div><div data-tab="exp"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8z"/><line x1="13.8" y1="6.8" x2="17.2" y2="10.2"/></svg></b>表達</div><div data-tab="saved"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-5-6 5z"/></svg></b>收藏</div></nav>
+<nav class="tabbar"><div class="on" data-tab="read"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg></b>解讀</div><div data-tab="exp"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8z"/><line x1="13.8" y1="6.8" x2="17.2" y2="10.2"/></svg></b>表達</div><div data-tab="review"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="6.5" width="13" height="14" rx="1.5"/><path d="M7.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v12"/><path d="M8 13.5l2.2 2.2L14 11.5"/></svg></b>溫習</div><div data-tab="saved"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-5-6 5z"/></svg></b>收藏</div></nav>
 <div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 
 <script>
@@ -439,11 +487,11 @@ function showInput(prefill=''){
 // ---------- 返回 ----------
 const navStack = [];
 let openState = null;   // 目前打開的卡片 {li, ui}
-function navigate(text){
+function navigate(text, opts={}){
   navStack.push({ text: current.text, open: openState, scroll: window.scrollY, tab: curTab });
   if (curTab !== 'read') setTab('read');
   $('#bBack').style.display = '';
-  run(text);
+  run(text, Object.assign({ noAutoOpen: !!opts.openLemma }, opts));
 }
 async function goBack(){
   const st = navStack.pop();
@@ -477,10 +525,16 @@ async function run(text, opts={}){
     const lines = await Promise.all(parts.map(p => api('/api/analyze?text=' + encodeURIComponent(p))));
     current = { text, lines };
     render();
+    setTimeout(() => showTips(), 600);
     // 只複製一個詞：直接彈出解釋卡
     const picks = [];
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (u.clickable && u.kind !== 'other' && u.kind !== 'particle' || (u.clickable && ln.units.filter(x=>x.clickable).length===1)) picks.push([li, ui]) }));
     if (picks.length !== 1) loadTrans(); else { const tb = $('#trans'); if (tb) tb.remove() }
+    if (opts.openLemma){
+      let hit = null;
+      lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable && (u.lemma === opts.openLemma || u.surface === opts.openLemma)) hit = [li, ui] }));
+      if (hit){ main.querySelectorAll(`.tok[data-l="${hit[0]}"][data-u="${hit[1]}"]`).forEach(x=>x.classList.add('on')); openUnit(hit[0], hit[1]) }
+    }
     if (picks.length === 1 && !opts.noAutoOpen) {
       const [li, ui] = picks[0];
       main.querySelectorAll(`.tok[data-l="${li}"][data-u="${ui}"]`).forEach(x=>x.classList.add('on'));
@@ -520,7 +574,7 @@ async function loadDisambig(){
       } catch(e){}
     }
   }));
-  if (changed){ render(); return }
+  if (changed){ const os = openState; render(); if (os && os.tab === 'read'){ main.querySelectorAll(`.tok[data-l="${os.li}"][data-u="${os.ui}"]`).forEach(x=>x.classList.add('on')); openUnit(os.li, os.ui) } return }
   let h = '<div class="ambpop"><b>讀法註：</b>';
   items.forEach(([li, u]) => {
     const d = (current.lines[li].dis||{})[u.ambig];
@@ -578,6 +632,153 @@ async function sayTimed(btn){
     const done = () => { karaStop(); resetSayBtn() };
     if (a) a.onended = done; else setTimeout(done, Math.max(...(r.marks||[{t:0,d:0}]).map(m=>m.t+m.d)) + 300);
   } catch(e){ sayBtn = null; toggleSpeak(btn, current.text, '朗讀') }
+}
+
+// ---------- 一次性提示 ----------
+const TIPS = [
+  { sel: '.tok.click', text: '點擊詞語，查看讀音、重音及解釋' },
+  { sel: '.ph .n', text: '數字＝重音位置（0 為平板）' },
+  { sel: '#bSay', text: '朗讀時，上方假名會跟住讀音逐粒亮起' },
+  { sel: '#bStruct', text: '分析：拆解句子結構、文法及助詞' },
+  { sel: '#bSaveSent', text: '收藏整句，之後可在「收藏」溫習' },
+];
+function showTips(force){
+  const done = LS.get('jl_tips_done', false);
+  if (done && !force) return;
+  let i = 0;
+  const step = () => {
+    document.querySelectorAll('.tip,.tipdim').forEach(x=>x.remove());
+    while (i < TIPS.length && !document.querySelector(TIPS[i].sel)) i++;
+    if (i >= TIPS.length){ LS.set('jl_tips_done', true); return }
+    const t = TIPS[i], el = document.querySelector(t.sel), r = el.getBoundingClientRect();
+    const dim = document.createElement('div'); dim.className = 'tipdim'; document.body.appendChild(dim);
+    const tip = document.createElement('div'); tip.className = 'tip';
+    tip.innerHTML = `<div>${t.text}</div><div class="tipf"><span>${i+1}／${TIPS.length}</span><span>${i === TIPS.length-1 ? '完成' : '下一個 ›'}</span></div>`;
+    document.body.appendChild(tip);
+    const top = r.bottom + window.scrollY + 12, left = Math.min(Math.max(12, r.left + r.width/2 - 120), window.innerWidth - 252);
+    tip.style.top = top + 'px'; tip.style.left = left + 'px';
+    tip.style.setProperty('--ax', (r.left + r.width/2 - left) + 'px');
+    el.classList.add('tiphi'); setTimeout(()=>el.classList.remove('tiphi'), 1200);
+    const next = ev => { ev.stopPropagation(); ev.preventDefault(); el.classList.remove('tiphi'); i++; step() };
+    dim.onclick = next; tip.onclick = next;
+  };
+  step();
+}
+
+// ---------- 溫習 ----------
+function recordSeen(u, sentence){
+  if (!u || !u.clickable || ['particle','grammar','symbol','other'].includes(u.kind)) return;
+  const s = LS.get('jl_seen', {}), e = s[u.lemma] || { n: 0 };
+  const en = u.lemma_accent && u.lemma_accent.entries && u.lemma_accent.entries[0];
+  Object.assign(e, { lemma: u.lemma, reading: u.lemma_reading || e.reading, acc: en && en.accents && en.accents[0] ? en.accents[0].n : e.acc,
+                     sentence: sentence || e.sentence, n: (e.n||0) + 1, t: Date.now() });
+  s[u.lemma] = e; LS.set('jl_seen', s);
+}
+let rv = null;
+function revPool(){
+  const seen = LS.get('jl_seen', {}), known = LS.get('jl_known', {});
+  LS.get('jl_words', []).forEach(w => { if (!seen[w.lemma]) seen[w.lemma] = { lemma: w.lemma, reading: w.reading, acc: w.acc && /^\d+/.test(w.acc) ? parseInt(w.acc) : null, meaning: w.meaning, sentence: w.sentence, n: 1, t: w.t, saved: true }; else seen[w.lemma].saved = true });
+  return Object.values(seen).filter(x => x.lemma && !known[x.lemma]);
+}
+function showReview(){
+  onListPage = false;
+  const pool = revPool(), srs = LS.get('jl_srs', {}), now = Date.now();
+  const due = pool.filter(x => srs[x.lemma] && srs[x.lemma].due <= now).sort((a,b)=>srs[a.lemma].due - srs[b.lemma].due);
+  const fresh = pool.filter(x => !srs[x.lemma]).sort((a,b)=>(b.saved?2:0)+(b.n||0) - ((a.saved?2:0)+(a.n||0)));
+  const own = due.concat(fresh).slice(0, 6);
+  const nExt = Math.max(own.length ? 1 : 0, Math.round(own.length/2)), nDis = nExt;
+  const streak = LS.get('jl_rev_streak', { n: 0, day: '' });
+  if (!own.length){
+    main.innerHTML = `<div class="rvcard"><div class="rvq">今日溫習</div><p>查字或者收藏之後，這裡就會出現溫習內容。</p></div>`; return }
+  main.innerHTML = `<div class="rvtop"><span>今日溫習</span><span>${own.length + nExt + nDis} 題</span></div>
+    <div class="rvcard"><div class="rvq">今日內容</div><div class="rvbig ja">${own.length + nExt + nDis}</div>
+    <div class="rvmix"><i style="flex:${own.length};background:#1c2830"></i><i style="flex:${nExt};background:var(--accent)"></i><i style="flex:${nDis};background:#9aa0a5"></i></div>
+    <div class="rvleg"><span><b style="background:#1c2830"></b>查過的字 ${own.length}</span><span><b style="background:var(--accent)"></b>延伸 ${nExt}</span><span><b style="background:#9aa0a5"></b>新發現 ${nDis}</span></div>
+    <div class="rvans">連續溫習 <b>${streak.n||0}</b> 日・預計 ${Math.ceil((own.length + nExt + nDis) * 0.4)} 分鐘</div></div>
+    <div class="row ibrow"><div class="ibwrap"><span class="led" id="ledRv"></span><button class="ibtn red" id="bRvGo" aria-label="開始"></button><span class="iblab">開始</span></div></div>`;
+  $('#bRvGo').onclick = async () => {
+    $('#ledRv').classList.add('on');
+    const others = pool.filter(x => x.meaning).map(x => x.meaning);
+    const qs = own.map(x => (x.reading && Number.isInteger(x.acc)) ? { t: 'acc', w: x } : (x.meaning && others.length >= 4 ? { t: 'mean', w: x } : { t: 'acc', w: x })).filter(q => q.t !== 'acc' || (q.w.reading && Number.isInteger(q.w.acc)));
+    rv = { qs, i: 0, ok: 0, extra: null };
+    try { rv.extra = await api('/api/review/extra', { words: own.concat(fresh.slice(6, 14)).map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '' })), n_ext: nExt, n_dis: nDis }) } catch(e){ rv.extra = { extend: [], discover: [] } }
+    const ext = (rv.extra.extend||[]).map(e => ({ t: 'ext', e })), dis = (rv.extra.discover||[]).map(d => ({ t: 'dis', d }));
+    // 交錯排列：查過的字為主，延伸與新發現穿插
+    const mix = []; let a = 0, b = 0, c = 0;
+    while (a < qs.length || b < ext.length || c < dis.length){ if (a < qs.length) mix.push(qs[a++]); if (a < qs.length) mix.push(qs[a++]); if (b < ext.length) mix.push(ext[b++]); if (c < dis.length) mix.push(dis[c++]) }
+    rv.qs = mix; if (!mix.length){ showReview(); return }
+    revQ();
+  };
+}
+function revMeter(){ return `<span class="rvmeter">${rv.qs.map((_,k)=>`<i class="${k < rv.i ? 'done' : k === rv.i ? 'on' : ''}"></i>`).join('')}</span>` }
+function revSrs(lemma, ok){
+  const s = LS.get('jl_srs', {}), e = s[lemma] || { ivl: 0 };
+  e.ivl = ok ? (e.ivl ? Math.min(60, Math.round(e.ivl * 2.5)) : 2) : 1;
+  e.due = Date.now() + e.ivl * 86400000 - 3600000; e.last = Date.now(); s[lemma] = e; LS.set('jl_srs', s);
+}
+function revNextRow(sayText, extra=''){
+  return `<div class="row ibrow small" style="justify-content:center">${sayText ? `<div class="ibwrap"><span class="led"></span><button class="ibtn red" id="bRvSay"></button><span class="iblab">朗讀</span></div>` : ''}${extra}<div class="ibwrap"><span class="led"></span><button class="ibtn" id="bRvNext"></button><span class="iblab">${rv.i + 1 >= rv.qs.length ? '完成' : '下一題'}</span></div></div>`;
+}
+function revBind(sayText){
+  if ($('#bRvSay')) $('#bRvSay').onclick = ev => toggleSpeak(ev.currentTarget, sayText, '朗讀');
+  $('#bRvNext').onclick = () => { resetSayBtn(); rv.i++; revQ() };
+}
+function revQ(){
+  if (rv.i >= rv.qs.length){
+    const st = LS.get('jl_rev_streak', { n: 0, day: '' }), today = new Date().toDateString(), y = new Date(Date.now()-86400000).toDateString();
+    if (st.day !== today){ st.n = st.day === y ? (st.n||0) + 1 : 1; st.day = today; LS.set('jl_rev_streak', st) }
+    const own = rv.qs.filter(q => q.t !== 'dis').length;
+    main.innerHTML = `<div class="rvcard" style="text-align:center"><div class="rvq">今日完成</div><div class="rvbig ja">${rv.ok}／${own}</div><div class="rvans">連續溫習 <b>${st.n}</b> 日。答錯的題目明天會再出現。</div></div>
+      <div class="row ibrow"><div class="ibwrap"><span class="led on"></span><button class="ibtn" id="bRvBack"></button><span class="iblab">返回</span></div></div>`;
+    $('#bRvBack').onclick = showReview; return;
+  }
+  const q = rv.qs[rv.i], top = `<div class="rvtop"><span>${rv.i+1}／${rv.qs.length}</span>${revMeter()}</div>`;
+  if (q.t === 'acc'){
+    const w = q.w, m = morae(w.reading);
+    main.innerHTML = top + `<div class="rvcard"><span class="rvsrc">${w.saved ? '你收藏過' : '你查過 ' + (w.n||1) + ' 次'}</span>
+      <div class="rvq">重音在哪個假名之後下降？平板型請選「平板」</div><div class="rvw ja">${esc(w.lemma)}</div>
+      <div class="rvkana ja">${m.map((x,k)=>`<button data-k="${k+1}">${esc(x)}</button>`).join('')}</div>
+      <div class="rvopts one"><button class="rvopt" data-k="0">平板（0）</button></div><div id="rvAns"></div></div>`;
+    main.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k, ok = k === w.acc; if (ok) rv.ok++; revSrs(w.lemma, ok);
+      main.querySelectorAll('[data-k]').forEach(x => { x.disabled = true; if (+x.dataset.k === w.acc) x.classList.add('ok') }); if (!ok) b.classList.add('ng');
+      $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案'}：<span class="ja">${pitchHTML(w.reading, w.acc)}</span>${w.meaning ? `<br><span class="sub">${esc(w.meaning)}</span>` : ''}</div>` + revNextRow(w.lemma);
+      revBind(w.reading || w.lemma);
+    });
+  } else if (q.t === 'mean'){
+    const w = q.w, pool = revPool().filter(x => x.meaning && x.lemma !== w.lemma).map(x=>x.meaning).sort(()=>Math.random()-.5).slice(0,3);
+    const opts = pool.concat([w.meaning]).sort(()=>Math.random()-.5);
+    main.innerHTML = top + `<div class="rvcard"><span class="rvsrc">${w.saved ? '你收藏過' : '你查過 ' + (w.n||1) + ' 次'}</span>
+      <div class="rvq">這個詞是甚麼意思？</div><div class="rvw ja">${esc(w.lemma)}</div>${w.sentence && w.sentence !== w.lemma ? `<div class="rvs ja">${esc(w.sentence)}</div>` : ''}
+      <div class="rvopts">${opts.map((o,k)=>`<button class="rvopt" data-o="${k}">${esc(o)}</button>`).join('')}</div><div id="rvAns"></div></div>`;
+    main.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      const ok = opts[+b.dataset.o] === w.meaning; if (ok) rv.ok++; revSrs(w.lemma, ok);
+      main.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (opts[+x.dataset.o] === w.meaning) x.classList.add('ok') }); if (!ok) b.classList.add('ng');
+      $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 再記一記'}：<span class="ja">${esc(w.lemma)}</span>${w.reading ? '（<span class="ja">'+esc(w.reading)+'</span>）' : ''}</div>` + revNextRow(w.lemma);
+      revBind(w.lemma);
+    });
+  } else if (q.t === 'ext'){
+    const e = q.e;
+    main.innerHTML = top + `<div class="rvcard"><span class="rvsrc ext">延伸自「<span class="ja">${esc(e.base||'')}</span>」・${esc(e.kind||'')}</span>
+      <div class="rvq">${esc(e.question||'')}</div>${e.sentence ? `<div class="rvs ja">${esc(e.sentence)}</div>` : ''}
+      <div class="rvopts one">${e.options.map((o,k)=>`<button class="rvopt ja" data-o="${k}">${esc(o)}</button>`).join('')}</div><div id="rvAns"></div></div>`;
+    main.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      const ok = +b.dataset.o === e.answer; if (ok) rv.ok++;
+      main.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (+x.dataset.o === e.answer) x.classList.add('ok') }); if (!ok) b.classList.add('ng');
+      $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc(e.options[e.answer]) + '</span>」'}<br><span class="sub">${esc(e.explain||'')}</span></div>` + revNextRow(e.options[e.answer]);
+      revBind(e.options[e.answer]);
+    });
+  } else {
+    const d = q.d;
+    main.innerHTML = top + `<div class="rvcard"><span class="rvsrc dis">新字${d.level ? '・' + esc(d.level) : ''}</span>
+      <div class="rvw ja">${esc(d.word)}</div>${d.reading ? `<div class="rvpitch ja">${Number.isInteger(d.acc) ? pitchHTML(d.reading, d.acc) : esc(d.reading)}</div>` : ''}
+      <div class="rvans"><b>${esc(d.meaning||'')}</b><br><span class="ja">${esc(d.example||'')}</span><br><span class="sub">${esc(d.example_zh||'')}</span>${d.why ? `<div class="sub" style="font-size:12px;margin-top:8px">為甚麼推薦：${esc(d.why)}</div>` : ''}</div>
+      ${revNextRow(d.word, `<div class="ibwrap"><span class="led" id="ledRvSave"></span><button class="ibtn" id="bRvSave"></button><span class="iblab">收藏</span></div><div class="ibwrap"><span class="led" id="ledRvKnow"></span><button class="ibtn" id="bRvKnow"></button><span class="iblab">已掌握</span></div>`)}</div>`;
+    revBind(d.word);
+    $('#bRvSave').onclick = () => { const ws = LS.get('jl_words', []); if (!ws.some(x=>x.lemma===d.word)){ ws.unshift({ lemma: d.word, reading: d.reading, acc: Number.isInteger(d.acc) ? String(d.acc) : '', meaning: d.meaning, sentence: d.example || d.word, t: Date.now() }); LS.set('jl_words', ws); markDirty() } $('#ledRvSave').classList.add('on'); toast('已收藏') };
+    $('#bRvKnow').onclick = () => { const k = LS.get('jl_known', {}); k[d.word] = Date.now(); LS.set('jl_known', k); $('#ledRvKnow').classList.add('on'); toast('之後不會再出現') };
+  }
+  window.scrollTo(0,0);
 }
 
 function render(){
@@ -645,6 +846,7 @@ function bumpCount(lemma){
   const c = LS.get('jl_counts', {}); c[lemma] = (c[lemma]||0) + 1; LS.set('jl_counts', c); markDirty(); return c[lemma];
 }
 function openUnit(li, ui, oo={}){
+  try { recordSeen(current.lines[li].units[ui], current.lines[li].text) } catch(e){}
   const fromEx = li === 'ex';
   openState = { li, ui, tab: fromEx ? 'exp' : 'read' };
   const ln = fromEx ? ex.res.analysis : current.lines[li], u = ln.units[ui];
@@ -773,6 +975,7 @@ async function loadAI(u, sentence){
     aiCache[key] = r;
     if (!$('#ai') || $('#ai') !== box) return;
     u._ai = r;
+    try { const s = LS.get('jl_seen', {}); if (s[u.lemma]) { s[u.lemma].meaning = (r.senses && r.senses[0]) || r.zh || r.context_zh || s[u.lemma].meaning; LS.set('jl_seen', s) } } catch(e){}
     const srcCls = {'辭典':'src-d','Wikipedia':'src-w','AI 推斷':'src-a'}[r.source] || '';
     let h = `<h3>解釋${r.source ? `<span class="srctag ${srcCls}">${esc(r.source==='AI 推斷'?'AI 推斷・未經證實':r.source==='Wikipedia'?'參考 Wikipedia':'辭典')}</span>` : ''}</h3>`;
     if (r.suggest && r.suggest.length){
@@ -859,10 +1062,23 @@ function showList(){
   
   const words = LS.get('jl_words', []);
   main.innerHTML = words.length ? '<div class="exrow"><div class="ibwrap"><button class="ibtn red" id="bExport" aria-label="匯出（CSV，可匯入 Anki）"></button><span class="iblab">匯出</span></div></div><div class="list">' + words.map((w,i)=>
-    `<div class="item" data-i="${i}"><b>${esc(w.lemma)}</b>　${esc(w.reading)} <span class="num">${esc(w.acc)}</span>
-     <div class="mean">${esc(w.meaning)}</div><div class="s">${esc(w.sentence)}</div></div>`).join('') + '</div>'
+    `<div class="swrap"><button class="sdel" data-del="${i}">刪除</button><div class="item" data-i="${i}"><b>${esc(w.lemma)}</b>${w.reading && w.reading!==w.lemma ? '　'+esc(w.reading) : ''} ${w.acc ? `<span class="num">${esc(w.acc)}</span>` : ''}
+     <div class="mean">${esc(w.meaning)}</div>${w.sentence && w.sentence!==w.lemma ? `<div class="s">${esc(w.sentence)}</div>` : ''}</div></div>`).join('') + '</div>'
     : '<p class="hint">尚未有收藏。查字時按「收藏」即可。</p>';
-  main.onclick = e => { const it = e.target.closest('.item'); if (it) navigate(words[+it.dataset.i].sentence) };
+  main.onclick = e => {
+    const d = e.target.closest('.sdel');
+    if (d){ const w = words[+d.dataset.del]; const del = LS.get('jl_words_deleted', {}); del[w.lemma + '|' + w.sentence] = Date.now(); LS.set('jl_words_deleted', del);
+      const all = LS.get('jl_words', []).filter(x => !(x.lemma === w.lemma && x.sentence === w.sentence)); LS.set('jl_words', all); markDirty(); toast('已刪除'); showList(); return }
+    const it = e.target.closest('.item'); if (!it) return;
+    if (it.parentNode.classList.contains('open')){ it.parentNode.classList.remove('open'); return }
+    const w = words[+it.dataset.i]; navigate(w.sentence || w.lemma, { openLemma: w.lemma }) };
+  // 向左掃顯示刪除
+  main.querySelectorAll('.swrap').forEach(sw => {
+    let x0 = null, y0 = null;
+    sw.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY }, { passive: true });
+    sw.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ main.querySelectorAll('.swrap.open').forEach(o => o !== sw && o.classList.remove('open')); sw.classList.toggle('open', dx < 0) } x0 = null });
+  });
   sendReports([]);  // 補送之前未送出的報錯
 
   const be = $('#bExport');
@@ -935,12 +1151,13 @@ let curTab = 'read';
 function setTab(t){
   curTab = t;
   document.querySelectorAll('.tabbar div').forEach(d => d.classList.toggle('on', d.dataset.tab === t));
-  $('#main').style.display = (t === 'read' || t === 'saved') ? '' : 'none';
+  $('#main').style.display = (t === 'read' || t === 'saved' || t === 'review') ? '' : 'none';
   $('#exp').style.display = t === 'exp' ? '' : 'none';
   $('#bBack').style.display = (t === 'read' && navStack.length) ? '' : 'none';
   closeSheet();
   if (t === 'exp') showExpress();
   if (t === 'saved') showList();
+  if (t === 'review') showReview();
   window.scrollTo(0,0);
 }
 document.querySelectorAll('.tabbar div').forEach(d => d.onclick = () => {
@@ -948,7 +1165,7 @@ document.querySelectorAll('.tabbar div').forEach(d => d.onclick = () => {
   if (d.dataset.tab === 'read' && curTab === 'read'){ closeSheet(); showInput(); window.scrollTo(0,0); return }
   const from = curTab;
   setTab(d.dataset.tab);
-  if (d.dataset.tab === 'read' && from === 'saved'){ if (current) render(); else showInput() }
+  if (d.dataset.tab === 'read' && (from === 'saved' || from === 'review')){ if (current) render(); else showInput() }
 });
 
 // ---------- 表達 ----------
@@ -1056,14 +1273,14 @@ function collectLocal(){
   return {
     words: LS.get('jl_words', []), hist: LS.get('jl_hist', []), reports: LS.get('jl_reports', []),
     hist_cleared: LS.get('jl_hist_cleared', 0), reports_cleared: LS.get('jl_reports_cleared', 0),
-    words_deleted: LS.get('jl_words_deleted', {}),
+    words_deleted: LS.get('jl_words_deleted', {}), seen: LS.get('jl_seen', {}), srs: LS.get('jl_srs', {}), known: LS.get('jl_known', {}), streak: LS.get('jl_rev_streak', {}),
     counts: { [devId]: LS.get('jl_counts_mine', {}) }, express: LS.get('jl_express', {})
   };
 }
 function applyMerged(m){
   LS.set('jl_words', m.words || []); LS.set('jl_hist', m.hist || []); LS.set('jl_reports', m.reports || []);
   LS.set('jl_hist_cleared', m.hist_cleared || 0); LS.set('jl_reports_cleared', m.reports_cleared || 0);
-  LS.set('jl_words_deleted', m.words_deleted || {}); LS.set('jl_express', m.express || {});
+  LS.set('jl_words_deleted', m.words_deleted || {}); if (m.seen) LS.set('jl_seen', m.seen); if (m.srs) LS.set('jl_srs', m.srs); if (m.known) LS.set('jl_known', m.known); if (m.streak) LS.set('jl_rev_streak', m.streak); LS.set('jl_express', m.express || {});
   const total = {};
   Object.values(m.counts || {}).forEach(c => Object.entries(c).forEach(([k,n]) => total[k] = (total[k]||0) + n));
   LS.set('jl_counts', total);

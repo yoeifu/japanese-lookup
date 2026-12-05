@@ -1040,6 +1040,15 @@ def analyze(text: str, force=None):
             if ui is not None and not out_units[ui].get("expression"):
                 out_units[ui]["expression"] = info
     tokens = [{"s": f["string"], "p": phrase_id[i], "u": unit_of.get(i)} for i, f in enumerate(fs)]
+    if force:
+        for u in out_units:
+            r_ = force.get(u.get("lemma")) or force.get(u.get("surface"))
+            if r_:
+                u["lemma_reading"] = r_
+                d_ = [e for e in (dict_accent(u["lemma"], r_) or []) if e.get("reading") == r_]
+                if d_:
+                    u["lemma_accent"] = {"source": "dict", "entries": d_}
+                u["forced"] = True
     return {"text": text, "phrases": phrase_list, "units": out_units, "tokens": tokens}
 
 

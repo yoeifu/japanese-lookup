@@ -1,5 +1,6 @@
 """日語查字工具伺服器（Hugging Face Space / 任何 Docker 主機）。"""
 import json
+import time
 import os
 import re
 from collections import OrderedDict
@@ -169,14 +170,14 @@ feel 只寫真正值得學的 1 至 3 點，沒有就給空陣列；particles �
 - 「には」「では」「とは」「からは」「までは」「へは」等「助詞＋は」：p 填整個組合（例如「には」），note 要說明加了「は」之後多了甚麼語感（例如把該部分提出來作話題、帶出對比、限定範圍），以及不加「は」時有何分別。
 - 能力、知覺、擁有、需要等述語（できる、わかる、見える、聞こえる、ある〔擁有〕、要る、必要だ、難しい等），其主體常用「に」或「には」標示（例：私にはできない、消費者には見えない）；遇到時要說明這一點。"""
 
-SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語，並簡短說明句子結構重點。
+SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語（必須用繁體字，不可用簡體字），並簡短說明句子結構重點。
 日文：{sentence}
 
 輸出 JSON：
 {{"translation": "中文翻譯", "note": "一至三句結構或語感重點，繁體中文"}}"""
 
 
-async def ask_claude(prompt: str, strong: bool = False):
+async def _ask_raw(prompt: str, strong: bool = False):
     if os.environ.get("MOCK_AI"):  # 只供預覽截圖用
         if "其餘每個場合" in prompt:
             return {"items": [
@@ -190,6 +191,18 @@ async def ask_claude(prompt: str, strong: bool = False):
                     "zh": "街市；市場", "senses": ["街市、菜市場", "（經濟）市場、行情"], "sense_used": 1,
                     "note": "實體市場讀いちば，經濟用語讀しじょう。", "phrase": {"ja": "", "reading": "", "zh": ""},
                     "example": {"ja": "朝早く市場へ買い物に行く。", "zh": "一早去街市買東西。"}}
+        if "請出兩類溫習內容" in prompt:
+            return {"extend": [
+                {"base": "確認する", "kind": "場合說法", "question": "同事之間說「我先看看」，換成商務電郵請對方確認，應該怎樣寫？", "sentence": "ちょっと確認するね。",
+                 "options": ["確認いたします", "ご確認いただけますでしょうか", "チェックしときます", "確認してね"], "answer": 1, "explain": "「確認いたします」是自己去確認（謙讓）；請對方確認要用「ご確認いただけますでしょうか」。"},
+                {"base": "戸惑い", "kind": "近義分別", "question": "突然被問到沒有準備的問題，一時不知如何反應，最貼切的是？", "sentence": "",
+                 "options": ["迷う", "戸惑う", "悩む", "困らせる"], "answer": 1, "explain": "「戸惑う」重點是突如其來、不知如何應對；「迷う」是在選擇之間猶豫；「悩む」是長時間苦惱。"},
+                {"base": "やり遂げる", "kind": "常用搭配", "question": "「堅持到最後完成任務」最自然的說法是？", "sentence": "",
+                 "options": ["任務をやり遂げる", "任務をやり終わる", "任務をやり出す", "任務をやり直す"], "answer": 0, "explain": "「やり遂げる」強調克服困難完成；「やり直す」是重做。"}],
+              "discover": [
+                {"word": "手応え", "reading": "てごたえ", "level": "N2", "meaning": "做完之後感覺到的反應、把握", "example": "今回の面接は手応えがあった。", "example_zh": "今次面試覺得有把握。", "why": "與你查過的「やり遂げる」一樣，描述做事之後的感受。"},
+                {"word": "途方に暮れる", "reading": "とほうにくれる", "level": "N1", "meaning": "走投無路、不知如何是好", "example": "道に迷って途方に暮れた。", "example_zh": "迷了路，不知如何是好。", "why": "比你查過的「戸惑い」程度更強。"},
+                {"word": "一環", "reading": "いっかん", "level": "N1", "meaning": "（計劃、制度的）一部分、一環", "example": "研修の一環として工場を見学した。", "example_zh": "作為培訓的一部分參觀了工廠。", "why": "與你查過的「一元的」一樣，常見於公司文件。"}]}
         if "日語讀音專家" in prompt:
             out = []
             if "辛い" in prompt: out.append({"word": "辛い", "reading": "からい", "confidence": "high", "reason": "主語是「カレー」，講味道，所以讀からい。"})
@@ -271,6 +284,43 @@ async def ask_claude(prompt: str, strong: bool = False):
         return json.loads(m.group(0) if m else text)
     except Exception:
         return {"context_zh": text.strip()}
+
+
+# ---------- 簡體 → 繁體（香港）保險 ----------
+try:
+    from opencc import OpenCC
+    _CC = OpenCC("s2hk")
+except Exception:
+    _CC = None
+_KANA = re.compile(r"[ぁ-ゖァ-ヺー]")
+_JA_KEYS = {"ja", "pattern", "core", "text", "p", "reading", "word", "surface", "lemma", "form", "skeleton"}
+
+
+def _trad_str(s: str) -> str:
+    if not _CC or not s:
+        return s
+    out = []
+    for part in re.split(r"(「[^」]*」|『[^』]*』)", s):
+        if part.startswith(("「", "『")):
+            out.append(part if _KANA.search(part) else _CC.convert(part))
+        else:
+            out.append("".join(c if _KANA.search(c) else _CC.convert(c)
+                               for c in re.split(r"([，。；、！？：,.;!?\s（）()]+)", part)))
+    return "".join(out)
+
+
+def _trad(o, key=""):
+    if isinstance(o, str):
+        return o if key in _JA_KEYS else _trad_str(o)
+    if isinstance(o, list):
+        return [_trad(x, key) for x in o]
+    if isinstance(o, dict):
+        return {k: _trad(v, k) for k, v in o.items()}
+    return o
+
+
+async def ask_claude(prompt: str, strong: bool = False):
+    return _trad(await _ask_raw(prompt, strong))
 
 
 async def wiki_lookup(word: str):
@@ -486,6 +536,19 @@ def _merge(a: dict, b: dict) -> dict:
                 d[lemma] = max(d.get(lemma, 0), n)
     out["counts"] = counts
     out["express"] = {**(a.get("express") or {}), **(b.get("express") or {})}
+
+    def newest(name, tk):
+        m_ = {}
+        for src in (a.get(name) or {}, b.get(name) or {}):
+            for k_, v_ in src.items():
+                if k_ not in m_ or (v_ or {}).get(tk, 0) > (m_[k_] or {}).get(tk, 0):
+                    m_[k_] = v_
+        return m_
+    out["seen"] = newest("seen", "t")
+    out["srs"] = newest("srs", "last")
+    out["known"] = {**(a.get("known") or {}), **(b.get("known") or {})}
+    sa, sb = a.get("streak") or {}, b.get("streak") or {}
+    out["streak"] = sa if sa.get("n", 0) >= sb.get("n", 0) else sb
     return out
 
 
@@ -837,3 +900,47 @@ async def tts_timed(text: str, k: str = "", rate: str = "-10%"):
             _timed.popitem(last=False)
     data, marks = _timed[key]
     return {"audio": base64.b64encode(data).decode(), "marks": marks}
+
+
+# ---------- 溫習：延伸題＋新發現 ----------
+REVIEW_PROMPT = """所有中文（題目、選項、解釋、例句翻譯、推薦原因）必須使用繁體中文書面語，不可使用粵語口語字（如 係、嘅、唔、咗、點、睇）。
+學習者是以粵語為母語的日語學習者（約 JLPT {level}）。以下是他最近查過的日文詞：
+{words}
+
+請出兩類溫習內容，只輸出 JSON。
+A. extend（{n_ext} 題）：由上面的詞延伸，優先次序：①同一意思在不同場合的說法（商務／敬語／口語） ②近義詞的語感分別 ③常用搭配 ④成對或相反的詞。不要只出「同一個漢字」的詞。每題是四選一的選擇題：
+  {{"base":"延伸自哪個詞","kind":"場合說法／近義分別／常用搭配／相對詞","question":"繁體中文題目（具體情境）","sentence":"相關日文句子，可留空","options":["日文選項1","日文選項2","日文選項3","日文選項4"],"answer":正確選項的索引數字(0-3),"explain":"繁體中文解釋，一至兩句"}}
+B. discover（{n_dis} 個）：學習者大概未學過、但程度相若的常用新詞，最好與他查過的詞在主題或用途上相關（書店效應：認知以外但有用）。
+  {{"word":"新詞","reading":"平假名讀音","level":"N1-N5","meaning":"繁體中文意思","example":"自然的日文例句","example_zh":"例句中譯","why":"繁體中文，一句：為甚麼推薦這個詞（與他查過的哪些詞相關）"}}
+輸出格式：{{"extend":[...],"discover":[...]}}"""
+
+
+@app.post("/api/review/extra")
+async def review_extra(req: Request):
+    check_token(req)
+    b = await req.json()
+    words = [w for w in (b.get("words") or []) if w.get("lemma")][:20]
+    n_ext, n_dis = int(b.get("n_ext", 3)), int(b.get("n_dis", 3))
+    if not words:
+        return {"extend": [], "discover": []}
+    wl = "\n".join(f"- {w['lemma']}（{w.get('reading','')}）{w.get('meaning','')[:30]}" for w in words)
+    key = "rev:" + time.strftime("%Y%m%d") + ":" + ",".join(w["lemma"] for w in words)
+    hit = cache_get(key)
+    if hit is not None:
+        return hit
+    res = await ask_claude(REVIEW_PROMPT.format(level=b.get("level", "N2"), words=wl, n_ext=n_ext, n_dis=n_dis))
+    ext = [x for x in (res.get("extend") or []) if isinstance(x.get("options"), list) and len(x["options"]) >= 2
+           and isinstance(x.get("answer"), int) and 0 <= x["answer"] < len(x["options"])][:n_ext]
+    dis = []
+    for x in (res.get("discover") or [])[:n_dis]:
+        w, r = x.get("word", ""), x.get("reading", "")
+        if not w:
+            continue
+        d = engine.dict_accent(w, r) or []
+        d = [e for e in d if not r or e.get("reading") == r] or d
+        x["acc"] = d[0]["accents"][0]["n"] if d and d[0].get("accents") else None
+        x["reading"] = r or (d[0]["reading"] if d else "")
+        dis.append(x)
+    out = {"extend": ext, "discover": dis}
+    cache_put(key, out)
+    return out
