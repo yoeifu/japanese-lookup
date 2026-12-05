@@ -85,11 +85,16 @@ def index():
 
 
 @app.get("/api/analyze")
-def analyze(text: str):
+def analyze(text: str, force: str = ""):
     text = text.strip()[:2000]
     if not text:
         return {"text": "", "phrases": [], "units": []}
-    return engine.analyze(text)
+    fd = {}
+    for kv in force.split("|"):
+        if "=" in kv:
+            k_, v_ = kv.split("=", 1)
+            fd[k_] = v_
+    return engine.analyze(text, fd or None)
 
 
 SYSTEM = """你是日語老師。判斷詞義時，先理解整句的語氣、文體和寫作目的（例如廣告、評論、小說），再決定詞語在句中的褒貶和含義，學生是香港人，日語程度 JLPT N1，母語粵語，用繁體中文書面語回答。
@@ -180,6 +185,11 @@ async def ask_claude(prompt: str, strong: bool = False):
                 {"scene": "keigo", "ja": "本件につきましては、来月に改めてご相談させていただけないでしょうか。", "diff": ["本件につきましては", "ご相談させていただけないでしょうか"]},
                 {"scene": "email", "ja": "本件につきまして、来月改めてご相談させていただけますと幸いです。", "diff": ["本件につきまして", "幸いです"]}],
                 "summary": "越正式，主語越由「これ／この件」改為「本件」，動詞亦由普通形變為謙讓語及較長的請求句式。"}
+        if "要解釋的詞" in prompt:
+            return {"context_zh": "指賣魚、蔬菜等食材的實體街市。", "register": "通用", "nuance": "與一般語感相同",
+                    "zh": "街市；市場", "senses": ["街市、菜市場", "（經濟）市場、行情"], "sense_used": 1,
+                    "note": "實體市場讀いちば，經濟用語讀しじょう。", "phrase": {"ja": "", "reading": "", "zh": ""},
+                    "example": {"ja": "朝早く市場へ買い物に行く。", "zh": "一早去街市買東西。"}}
         if "日語讀音專家" in prompt:
             out = []
             if "辛い" in prompt: out.append({"word": "辛い", "reading": "からい", "confidence": "high", "reason": "主語是「カレー」，講味道，所以讀からい。"})

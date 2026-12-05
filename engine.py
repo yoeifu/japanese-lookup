@@ -334,6 +334,8 @@ def _verb_phrase_acc(u, tail):
             return r
     flat = lacc == 0
     dictform = up == lr or (lr.endswith("う") and up == lr[:-1] + "ー")
+    if flat and not tail and up.endswith(("た", "だ", "て", "で", "ない", "なかった")) and not up.endswith(("ました", "ません")):
+        return 0                               # 平板動詞た／て／ない形：平板（買った⓪）
     # 動詞＋文型（JSUT 實測＋教科書規則）
     if dictform and tail.startswith("らしい"):
         return nu + 2                          # 〜らし\い
@@ -424,6 +426,32 @@ def _apply_read_fix(fs):
                     f["acc"] = 0
                 break
     _fix_kata(fs)
+    _fix_karai(fs)
+
+
+# 「辛い」：講味道→からい；講感受→つらい（OpenJTalk 預設つらい）
+_TASTE = ("カレー", "ラーメン", "料理", "味", "食べ", "食", "飲", "スープ", "ソース", "唐辛子", "胡椒", "コショウ", "わさび",
+          "山葵", "キムチ", "麻婆", "激辛", "辛口", "中辛", "大辛", "舌", "スパイス", "香辛", "塩", "しょっぱ", "鍋", "酒",
+          "調味", "ピリ", "タレ", "汁", "肉", "魚", "野菜", "メニュー", "店", "口に", "一口", "辛さ")
+_FEEL = ("気持ち", "思い", "思っ", "別れ", "仕事", "生活", "人生", "経験", "立場", "状況", "悲し", "寂し", "苦し", "痛",
+         "心", "胸", "眠", "朝起き", "会え", "失", "亡く", "我慢", "耐え", "練習", "勉強", "毎日", "過去")
+
+
+def _fix_karai(fs):
+    text = "".join(f["string"] for f in fs)
+    if "辛" not in text:
+        return
+    taste = sum(text.count(w) for w in _TASTE)
+    feel = sum(text.count(w) for w in _FEEL)
+    for f in fs:
+        st, rd = f["string"], f["read"]
+        if st.startswith("辛") and not st.startswith(("辛抱", "辛勝", "辛苦", "辛酸", "辛辣", "辛口")):
+            if rd.startswith("ツラ") and taste > feel:
+                f["read"] = "カラ" + rd[2:]
+                f["pron"] = "カラ" + f["pron"][2:]
+            elif rd.startswith("カラ") and feel > taste:
+                f["read"] = "ツラ" + rd[2:]
+                f["pron"] = "ツラ" + f["pron"][2:]
 
 
 # 「方」：OpenJTalk 預設讀「ほう」，以下情況改讀「かた」（指人）
@@ -815,9 +843,34 @@ def find_expressions(fs):
     return found
 
 
-def analyze(text: str):
+def _apply_force(fs, force):
+    """依 AI 判斷強制改讀音：force = {詞: 讀音(平假名)}"""
+    for w, r in (force or {}).items():
+        oku = re.match(r".*?([ぁ-ゖ]*)$", w).group(1)
+        stem = w[:len(w) - len(oku)] if oku else w
+        r_stem = r[:len(r) - len(oku)] if oku and r.endswith(oku) else r
+        old = orig_read(w)
+        o_stem = old[:len(old) - len(oku)] if oku and old.endswith(oku) else old
+        for f in fs:
+            st = f["string"]
+            rd = kata2hira(f["read"])
+            if st == w:
+                k = "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in r)
+                f["read"] = f["pron"] = k
+                f["mora_size"] = len(morae(r))
+            elif oku and st.startswith(stem) and rd.startswith(o_stem) and o_stem != r_stem:
+                nr = r_stem + rd[len(o_stem):]
+                k = "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in nr)
+                f["read"] = k
+                f["pron"] = k
+                f["mora_size"] = len(morae(nr))
+
+
+def analyze(text: str, force=None):
     text = text.strip()
     fs = feats(text)
+    if force:
+        _apply_force(fs, force)
 
     # 1. 重音句（chain_flag==1 接上前一個）
     phrase_id, pid = [], -1
