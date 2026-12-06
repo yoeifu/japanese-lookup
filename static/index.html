@@ -543,6 +543,32 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .ph .kana .n{font-size:11px!important;margin-right:3px!important}
 .rp .num{font-size:20px!important;margin-right:8px!important}
 .rexz{color:#3f474d!important}.rwhy{color:#4f575d!important}
+
+/* 次要元素統一：方框標籤 → 圓點細字（字典來源用橙點） */
+#sheet .tag,#sheet .srctag{border:none!important;background:none!important;padding:0!important;margin:0 14px 0 0!important;font-size:12px!important;color:#6b7278!important;letter-spacing:.16em!important;border-radius:0!important;font-weight:400!important}
+/* 來源：辭典＝深色實字；推算／AI＝灰色並加「≈」 */
+#sheet .tag.dict,#sheet .srctag.src-d{color:var(--ink)!important;font-weight:500!important}
+#sheet .tag.rule::before,#sheet .srctag.src-a::before,#sheet .srctag.src-w::before{content:"≈ "}
+#sheet .tag.rule,#sheet .srctag.src-a,#sheet .srctag.src-w{color:#8a9095!important}
+#sheet .sec h3 .srctag{margin-left:10px!important}
+.regleds{display:flex;gap:18px;align-items:center;margin:10px 0 4px}
+.regleds .rl{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#6b7278;letter-spacing:.16em}
+.regleds .rl .led{display:inline-block}
+/* 長段內文字距收細，小標題保留 0.16em */
+#sheet .sec.ai *{letter-spacing:.06em!important}
+#sheet .sec h3,#sheet .chead,#sheet .lab,#sheet .hint,#sheet .tag,#sheet .srctag,#sheet .regleds .rl{letter-spacing:.16em!important}
+#sheet .jr,#sheet .ja,#sheet .jaf{letter-spacing:normal!important}
+
+/* 頂部：書面語／口語指示燈取代「單詞・動詞」 */
+#sheet .chead .regleds{margin:0;gap:16px}
+/* 小標題：大字距、較大、深色；子標題（基本意思、語感…）保持細灰 */
+#sheet .sec h3,#sheet .sec.ai h3{font-size:12.5px!important;letter-spacing:.42em!important;color:var(--ink)!important;font-weight:500!important;margin:0 0 12px!important;display:flex;align-items:baseline}
+#sheet .sec h3 .srctag,#sheet .sec h3 .tag,#sheet .sec.ai h3 .srctag{margin-left:auto!important;font-size:11px!important;letter-spacing:.16em!important}
+
+#sheet .sec{padding-top:22px!important}
+#sheet p.hint{font-size:12px!important;color:#7a8186!important}
+.srcnote{font-size:11px;color:#8a9095;letter-spacing:.1em;margin-left:2px}
+.srcfoot{font-size:11.5px;color:#8a9095;letter-spacing:.1em!important;margin:14px 0 0}
 </style>
 </head>
 <body>
@@ -553,7 +579,7 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 <main id="main"></main>
 <main id="exp" style="display:none"></main>
 <nav class="tabbar"><div class="on" data-tab="read"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg></b>解讀</div><div data-tab="exp"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8z"/><line x1="13.8" y1="6.8" x2="17.2" y2="10.2"/></svg></b>表達</div><div data-tab="review"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="6.5" width="13" height="14" rx="1.5"/><path d="M7.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v12"/><path d="M8 13.5l2.2 2.2L14 11.5"/></svg></b>溫習</div><div data-tab="saved"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-5-6 5z"/></svg></b>收藏</div></nav>
-<div id="dimbg"></div><div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div><button id="sheetX" aria-label="關閉詞卡" onclick="event.stopPropagation();closeSheet()">✕ 關閉</button>
+<div id="dimbg"></div><div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 <div id="ovl" class="stackcard"><button class="cardx" id="ovlX" aria-label="關閉">✕</button><div class="chead"><span>句子分析</span></div><div id="struct"></div></div>
 
 <script>
@@ -1389,7 +1415,13 @@ function render(){
 }
 
 // ---------- 卡片 ----------
-function srcTag(s){ return s==='dict' ? '<span class="tag dict">辭典</span>' : '<span class="tag rule">推算</span>' }
+// 頂部指示燈：書面語／口語（亮＝是）；其他語域（如敬語）以文字列出
+function regLeds(tags){
+  const two = ['書面語','口語'], extra = (tags||[]).filter(t => !two.includes(t));
+  return two.map(t => `<span class="rl"><i class="led${(tags||[]).includes(t) ? ' on' : ''}"></i>${t}</span>`).join('') + extra.map(t => `<span class="rl">${esc(t)}</span>`).join('');
+}
+// 來源只在例外時標示：字典資料不顯示；推算才加「（推算）」
+function srcTag(s){ return s==='dict' ? '' : '<span class="srcnote">（推算）</span>' }
 
 function bumpCount(lemma){
   const mine = LS.get('jl_counts_mine', {}); mine[lemma] = (mine[lemma]||0) + 1; LS.set('jl_counts_mine', mine);
@@ -1406,7 +1438,7 @@ function openUnit(li, ui, oo={}){
   const showForm = u.surface !== u.lemma && !['grammar','particle'].includes(u.kind);
   const stars = u.freq ? `<span class="stars dots" title="使用頻率（wordfreq 語料統計）">${'<i class="d on"></i>'.repeat(u.freq.stars)}${'<i class="d"></i>'.repeat(5-u.freq.stars)}</span>` : '';
   const catLab = u.kind === 'grammar' ? '文法' : u.kind === 'particle' ? '助詞' : (u.expression ? '單詞・' + esc(u.pos||'') : '單詞・' + esc(u.pos||''));
-  let h = `<button class="cardx" id="cX" aria-label="關閉">✕</button><div class="cgrill"></div><div class="chead"><span>${catLab}</span>${stars ? `<span class="cfreq">${stars}<em>使用頻率</em></span>` : ''}</div>${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)}</div>
+  let h = `<button class="cardx" id="cX" aria-label="關閉">✕</button><div class="cgrill"></div><div class="chead"><span class="regleds" id="cRegs">${regLeds([])}</span>${stars ? `<span class="cfreq">${stars}<em>使用頻率</em></span>` : ''}</div>${navStack.length ? '<a href="#" class="cardback" id="cBack">← 返回上一頁</a>' : ''}<div class="lemma">${esc(u.lemma)}</div>
     ${isKanaTitle ? '' : `<div class="reading">${esc(u.lemma_reading)}</div>`}
     ${showForm ? `<div class="form">本句：<span class="jaf">${esc(u.surface)}</span><button class="say mini" data-say="${esc(u.surface)}" title="朗讀本句形"></button></div>` : ''}
     ${u.kanji_forms ? `<div class="form">漢字寫法：${u.kanji_forms.map(k=>`<a href="#" class="pairlink jaf" data-w="${esc(k)}">${esc(k)}</a>`).join('、')}${u.kanji_forms.length>1?'<span class="hint">（視乎語境）</span>':''}</div>` : ''}
@@ -1423,7 +1455,7 @@ function openUnit(li, ui, oo={}){
     if (u.lemma_accent){
       u.lemma_accent.entries.forEach(en => {
         en.accents.forEach(a => {
-          h += `<div class="acc-row"><span class="lab">${u.compound?'複合':'辭書形'}${a.note?`（${esc(a.note)}）`:''}<br>${srcTag(u.lemma_accent.source)}</span>${pitchHTML(en.reading, a.n)}</div>`;
+          h += `<div class="acc-row"><span class="lab">${u.compound?'複合':'辭書形'}${a.note?`（${esc(a.note)}）`:''}</span>${pitchHTML(en.reading, a.n)}${srcTag(u.lemma_accent.source)}${''}</div>`;
         });
       });
     }
@@ -1431,13 +1463,13 @@ function openUnit(li, ui, oo={}){
       h += `<p class="hint" style="margin:8px 0 2px">組成部分</p>`;
       u.compound.forEach(c => {
         (c.accents.length ? c.accents : [{n:'?'}]).forEach(a => {
-          h += `<div class="acc-row"><span class="lab">${esc(c.surface)}<br>${srcTag(c.source)}</span>${a.n==='?'?esc(c.reading):pitchHTML(c.reading, a.n)}</div>`;
+          h += `<div class="acc-row"><span class="lab">${esc(c.surface)}</span>${a.n==='?'?esc(c.reading):pitchHTML(c.reading, a.n)}${srcTag(c.source)}</div>`;
         });
       });
     }
     if (u.form_accent){
       const segs = u.form_accent.segments;
-      h += `<div class="acc-row"><span class="lab">本句形<br>${srcTag('rule')}</span>${segs.map(s=>pitchHTML(s.kana, s.n)).join('　')}</div>`;
+      h += `<div class="acc-row"><span class="lab">本句形</span>${segs.map(s=>pitchHTML(s.kana, s.n)).join('　')}${srcTag('rule')}</div>`;
       if (segs.length===1 && segs[0].alt!=null)
         h += `<div class="acc-row"><span class="lab">本句形<br><span class="hint" style="font-size:12px">新式讀法</span></span>${pitchHTML(segs[0].kana, segs[0].alt)}</div><p class="hint" style="font-size:12px;margin:2px 0 0">上為傳統（NHK）讀法；年輕一代多保留辭書形的重音位置。</p>`;
     }
@@ -1449,10 +1481,10 @@ function openUnit(li, ui, oo={}){
   // 同音詞
   if (u.homophones && u.homophones.length){
     const mine = u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n) : [];
-    h += '<div class="sec"><h3>同音詞（讀音相同，重音可能不同）</h3><div class="homo">' + u.homophones.map(x => {
+    h += '<div class="sec"><h3>同音詞</h3><div class="homo">' + u.homophones.map(x => {
       const diff = !x.accents.some(n => mine.includes(n));
-      return `<a href="#" class="homolink jaf${diff?' diff':''}" data-w="${esc(x.word)}">${esc(x.word)}${x.accents.map(n=>`<span class="num">${n}</span>`).join('')}</a>`;
-    }).join('') + '</div><p class="hint" style="font-size:12px;margin:6px 0 0">橙框＝重音與本詞不同</p></div>';
+      return `<a href="#" class="homolink jaf" data-w="${esc(x.word)}">${esc(x.word)}${x.accents.map(n=>`<span class="num">${n}</span>`).join('')}</a>`;
+    }).join('') + '</div></div>';
   }
 
   // 變形
@@ -1541,7 +1573,8 @@ async function loadAI(u, sentence){
     try { const s = LS.get('jl_seen', {}); if (s[u.lemma]) { s[u.lemma].meaning = (r.senses && r.senses[0]) || r.zh || r.context_zh || s[u.lemma].meaning; if (r.rare === true || r.rare === 'true' || r.maybe) s[u.lemma].rare = true; LS.set('jl_seen', s) } } catch(e){}
     const maybeH = r.maybe && r.maybe !== u.lemma ? `<div class="maybe">這個詞非常罕見，你可能想查「<a href="#" class="ja" id="maybeGo">${esc(r.maybe)}</a>」。罕見詞不會加入溫習。</div>` : (r.rare === true || r.rare === 'true') ? '<div class="maybe">這是古語或極罕用的詞，不會加入溫習。</div>' : '';
     const srcCls = {'辭典':'src-d','Wikipedia':'src-w','AI 推斷':'src-a'}[r.source] || '';
-    let h = maybeH + `<h3>解釋${r.source ? `<span class="srctag ${srcCls}">${esc(r.source==='AI 推斷'?'AI 推斷・未經證實':r.source==='Wikipedia'?'參考 Wikipedia':'辭典')}</span>` : ''}</h3>`;
+    let h = maybeH + `<h3>解釋</h3>`;
+    const srcFoot = r.source === 'AI 推斷' ? '此解釋由 AI 生成，僅供參考' : r.source === 'Wikipedia' ? '此解釋參考 Wikipedia' : '';
     if (r.suggest && r.suggest.length){
       h += `<div class="suggest"><span class="hint">你是不是在找：</span>${r.suggest.map(x=>`<a href="#" class="pairlink jaf sugg" data-w="${esc(x.w)}">${esc(x.w)}</a>${x.src==='推測'?'<span class="hint" style="font-size:11px">（推測）</span>':''}`).join('　')}</div>`;
     }
@@ -1556,7 +1589,8 @@ async function loadAI(u, sentence){
       const map = {'書面':'書面語','書面語':'書面語','口語':'口語','通用':'通用','中性':'通用'};
       const reg = map[r.register] || r.register;
       const tags = reg === '通用' ? ['書面語','口語'] : [reg];
-      h += `<div class="meta">${tags.map(t=>`<span class="tag reg">${esc(t)}</span>`).join(' ')}</div>`;
+      // 語域用指示燈：書面語／口語，通用＝兩燈全亮；其他語域（如敬語）另外列出
+      setTimeout(() => { const c = $('#cRegs'); if (c) c.innerHTML = regLeds(tags) }, 0);
     }
     if (r.nuance) h += `<p class="hint" style="margin-top:10px">語感</p><p>${esc(r.nuance)}</p>`;
     if (r.uses && r.uses.length) h += `<p class="hint" style="margin-top:10px">主要用法</p><ul>${r.uses.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -1565,6 +1599,7 @@ async function loadAI(u, sentence){
     if (u.expression && r.phrase && r.phrase.zh){ const z=$('#expzh'); if (z) z.textContent = r.phrase.zh; const b=$('#bExpSave'); if (b) b.dataset.zh = r.phrase.zh; }
     if (!u.expression && r.phrase && r.phrase.ja) h += `<div class="phrasebox"><p class="hint">本句固定說法</p><p><span class="ja" style="font-size:20px">${esc(r.phrase.ja)}</span>${r.phrase.reading?`　<span class="hint">${esc(r.phrase.reading)}</span>`:''}<br>${esc(r.phrase.zh||'')}</p><button class="bSavePhrase" data-ja="${esc(r.phrase.ja)}" data-rd="${esc(r.phrase.reading||'')}" data-zh="${esc(r.phrase.zh||'')}">收藏說法</button></div>`;
     if (r.example && r.example.ja) h += `<p class="hint">例句</p><p><span class="ja">${esc(r.example.ja)}</span><br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
+    if (srcFoot) h += `<p class="srcfoot">${srcFoot}</p>`;
     box.innerHTML = h;
     { const mg = $('#maybeGo'); if (mg) mg.onclick = e => { e.preventDefault(); closeSheet(); run(r.maybe) } }
     box.querySelectorAll('.sugg').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
@@ -2085,6 +2120,27 @@ if (params.get('k')) { const u = new URL(location); u.searchParams.delete('k'); 
   let pend = false;
   new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; wrap(document.body) }) }).observe(document.body, { childList: true, subtree: true });
   wrap(document.body);
+})();
+
+// 向下拉走詞卡：只在詞卡頂部（網孔一帶）開始拉、而且內容在最頂時才生效，拉超過 110px 才關閉，避免誤觸
+(function(){
+  const sh = document.getElementById('sheet'); if (!sh) return;
+  let y0 = null, dy = 0, t0 = 0;
+  sh.addEventListener('touchstart', e => {
+    if (!sh.classList.contains('open') || sh.scrollTop > 0 || e.touches.length !== 1) return;
+    const top = sh.getBoundingClientRect().top; if (e.touches[0].clientY - top > 130) return;
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); sh.style.transition = 'none';
+  }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0);
+    sh.style.transform = dy ? `translateY(${dy}px)` : '';
+  }, { passive: true });
+  const end = () => {
+    if (y0 === null) return; y0 = null; sh.style.transition = '';
+    const fast = dy > 60 && dy / Math.max(1, Date.now() - t0) > .9;
+    if (dy > 110 || fast){ sh.style.transform = ''; closeSheet() } else sh.style.transform = '';
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
 })();
 </script>
 </body>
