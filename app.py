@@ -1,3 +1,4 @@
+import hashlib
 """日語查字工具伺服器（Hugging Face Space / 任何 Docker 主機）。"""
 import json
 import time
@@ -1059,7 +1060,7 @@ async def review_extra(req: Request):
     exclude = set((b.get("exclude") or [])[:3000]) | {w["lemma"] for w in words}
     cands = pick_candidates(frontier, exclude, [w["lemma"] for w in words]) if n_dis else []
     cl = "\n".join(f"  {x[0]}｜{x[1]}｜{x[4]}" for x in cands) or "  （無）"
-    key = "rev3:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:{n_cmp}:{round(frontier, 1)}:" + ",".join(w["lemma"] for w in words)
+    key = "rev3:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:{n_cmp}:{round(frontier, 1)}:" + ",".join(w["lemma"] for w in words) + ":" + hashlib.md5("|".join(sorted(b.get("exclude") or [])).encode()).hexdigest()[:10]
     hit = cache_get(key)
     if hit is not None:
         return hit

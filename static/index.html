@@ -713,8 +713,14 @@ function showInput(prefill=''){
 }
 
 // ---------- 隨機學習卡（查過／收藏的字＋書店效應新字）----------
+// 隨機卡的舊字只用收藏過的字（未有收藏才用查過的字），避免與溫習重疊
+function randOwn(){
+  const k = LS.get('jl_known', {}), seen = LS.get('jl_seen', {}), m = new Map();
+  LS.get('jl_words', []).forEach(w => { if (w.lemma && !k[w.lemma] && !m.has(w.lemma)) m.set(w.lemma, { lemma: w.lemma, reading: w.reading, acc: w.acc, meaning: w.meaning || (seen[w.lemma]||{}).meaning, sentence: w.sentence, n: (seen[w.lemma]||{}).n || 1, saved: true }) });
+  return m.size ? [...m.values()] : revPool();
+}
 function randPool(){
-  const own = revPool().filter(x => x.meaning || x.reading).map(x => ({ src: 'own', word: x.lemma, reading: x.reading, acc: x.acc, meaning: x.meaning, sentence: x.sentence, n: x.n||1, saved: x.saved }));
+  const own = randOwn().filter(x => x.meaning || x.reading).map(x => ({ src: 'own', word: x.lemma, reading: x.reading, acc: x.acc, meaning: x.meaning, sentence: x.sentence, n: x.n||1, saved: x.saved }));
   const disc = randDiscPool().map(d => ({ src: 'new', word: d.word, reading: d.reading, acc: d.acc, meaning: d.meaning, sentence: d.example || d.word, level: d.level, ex: d.example, exr: d.example_ruby, exzh: d.example_zh, why: d.why }));
   return own.concat(disc);
 }
@@ -722,21 +728,24 @@ function randPool(){
 let randBusy = false;
 async function fetchDisc(){
   const exc = LS.get('jl_rand_ex', {}), disc = LS.get('jl_rand_disc', { day: '', items: [] });
-  const need = shuffle(revPool().filter(x => !exc[x.lemma])).slice(0, 6);
-  const readyN = revPool().filter(x => exc[x.lemma]).length, discN = randDiscPool().length;
-  if (randBusy || !token() || (readyN >= 4 && discN >= 2) || (!need.length && discN >= 2)) return;
+  const need = shuffle(randOwn().filter(x => !exc[x.lemma])).slice(0, 6);
+  const readyN = randOwn().filter(x => exc[x.lemma]).length, discN = randDiscPool().length;
+  if (randBusy || !token() || ((readyN >= 4 || !need.length) && discN >= 6)) return;
+  // 節流：新字仍夠（≥3）時，每 30 秒最多請求一次，避免不斷呼叫 AI
+  if (discN >= 3 && Date.now() - (window._randLastFetch || 0) < 30000) return;
+  window._randLastFetch = Date.now();
   randBusy = true;
   try {
-    const words = need.length ? need : revPool().slice(0, 6);
-    const r = await api('/api/review/extra', { words: words.map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '', sentence: x.sentence || '' })), n_ext: 0, n_dis: discN >= 4 ? 0 : 3, n_own: need.length, frontier: (lvGet() || { f: 3.8 }).f, exclude: rvExclude().concat(disc.items.map(d => d.word)) });
+    const words = need.length ? need : randOwn().slice(0, 6);
+    const r = await api('/api/review/extra', { words: words.map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '', sentence: x.sentence || '' })), n_ext: 0, n_dis: discN >= 6 ? 0 : 8, n_own: need.length, frontier: (lvGet() || { f: 3.8 }).f, exclude: rvExclude().concat(disc.items.map(d => d.word), LS.get('jl_disc_seen', [])) });
     const e2 = LS.get('jl_rand_ex', {}); (r.own || []).forEach(o => { if (o.ex) e2[o.lemma] = { ex: o.ex, r: o.ex_ruby, zh: o.ex_zh } });
     const ks = Object.keys(e2); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete e2[k]);
     LS.set('jl_rand_ex', e2);
-    if ((r.discover || []).length) LS.set('jl_rand_disc', { day: new Date().toDateString(), items: (r.discover || []).concat(disc.items).slice(0, 24) });
+    if ((r.discover || []).length) LS.set('jl_rand_disc', { day: new Date().toDateString(), items: disc.items.concat(r.discover || []).slice(-30) });
   } catch(e){}
   randBusy = false;
 }
-function randDiscPool(){ const k = LS.get('jl_known', {}), w = LS.get('jl_words', []); return (LS.get('jl_rand_disc', { items: [] }).items || []).filter(d => !k[d.word] && !w.some(x => x.lemma === d.word)) }
+function randDiscPool(){ const k = LS.get('jl_known', {}), w = LS.get('jl_words', []); return (LS.get('jl_rand_disc', { items: [] }).items || []).filter(d => !k[d.word] && !LS.get('jl_disc_seen', []).includes(d.word) && !w.some(x => x.lemma === d.word)) }
 async function fetchDiscOld(){
   const c = LS.get('jl_rand_disc', { day: '', items: [] }), day = new Date().toDateString();
   if (c.day === day || !token()) return;
@@ -827,11 +836,16 @@ function renderRand(anim){
   let cand = pool.filter(x => x.word !== randLast && !recent.slice(0, keep).includes(x.word));
   if (!cand.length) cand = pool.length > 1 ? pool.filter(x => x.word !== randLast) : pool;
   const nw = cand.filter(x => x.src === 'new'), od = cand.filter(x => x.src !== 'new');
-  if (nw.length && od.length) cand = Math.random() < .3 ? nw : od;
+  if (nw.length && od.length) cand = Math.random() < .7 ? nw : od;   // 七成新字、三成收藏
   const exc = LS.get('jl_rand_ex', {}), ready = cand.filter(x => x.src === 'new' || exc[x.word]);
   if (ready.length >= 4) cand = ready;   // 有足夠已備例句的字才優先，否則照常抽，避免少數字重複出現
   const w = cand[Math.floor(Math.random() * cand.length)]; randLast = w.word;
   LS.set('jl_rand_recent', [w.word].concat(recent.filter(x => x !== w.word)).slice(0, 30));
+  if (w.src === 'new'){   // 新字看過一次就移出卡池，之後不斷補充新的
+    const ds = LS.get('jl_disc_seen', []); if (!ds.includes(w.word)){ ds.push(w.word); LS.set('jl_disc_seen', ds.slice(-3000)) }
+    const d = LS.get('jl_rand_disc', { items: [] }); d.items = (d.items||[]).filter(x => x.word !== w.word); LS.set('jl_rand_disc', d);
+    setTimeout(fetchDisc, 400);
+  }
   const ex = w.src === 'new' ? (w.ex ? { ex: w.ex, r: w.exr, zh: w.exzh } : null) : exc[w.word];
   const meta = w.src === 'new' ? '新字' + (w.level ? '・' + esc(w.level) : '') : (w.saved ? '已收藏・' : '') + '查過 ' + w.n + ' 次';
   const pitch = w.reading ? (Number.isInteger(w.acc) ? pitchHTML(w.reading, w.acc) : esc(w.reading)) : '';
