@@ -371,6 +371,15 @@ body,button,textarea,input,select{font-family:"Chocolate Classical Sans","PingFa
 .pill{font-size:12.5px!important;color:#555!important;background:#ecebe5!important;border:1px solid #d6d4cc!important;border-radius:20px!important;padding:5px 16px!important;box-shadow:none!important}
 /* 隨機學習卡 */
 #rand{margin-top:16px}
+.rstage{position:relative;overflow:hidden;margin:-12px;padding:12px}
+.rout{position:absolute;left:12px;right:12px;top:12px;transition:transform .7s cubic-bezier(.55,0,.25,1),opacity .55s ease}
+.rout.go{transform:translateX(-112%) rotate(-2deg);opacity:0}
+.rin{transform:translateX(112%) rotate(2deg);opacity:0;transition:transform .7s cubic-bezier(.2,.75,.25,1) .06s,opacity .5s ease .12s}
+.rin.go{transform:none;opacity:1}
+.rex{margin-top:10px;padding:8px 10px;background:rgba(0,0,0,.04);border-radius:10px;font-size:16px;line-height:1.9}.rexz{font-size:13px;color:#666;margin-top:4px}.rwhy{font-size:12px;color:#888;margin-top:6px;border-left:2px solid var(--accent);padding-left:8px}
+.rbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.rbtns .rnext{margin-left:auto}
+.fhide{text-align:center;margin-top:10px}
+.maybe{background:rgba(228,86,30,.08);border-left:2px solid var(--accent);padding:8px 10px;margin:4px 0 12px;font-size:14px}
 .flip{perspective:1200px}.flin{position:relative;height:196px;transition:transform 1.3s cubic-bezier(.45,.05,.25,1);transform-style:preserve-3d}
 .flip.flipped .flin{transform:rotateY(180deg)}
 .rface{position:absolute;inset:0;padding:16px 20px;backface-visibility:hidden;-webkit-backface-visibility:hidden}.rback{transform:rotateY(180deg)}
@@ -637,7 +646,6 @@ function showInput(prefill=''){
   const updCnt = () => { const n = $('#ta').value.trim().length, c = $('#incnt'); c.textContent = n ? n + '／' + MAXLEN : ''; c.classList.toggle('over', n > MAXLEN); if (n > MAXLEN) c.textContent += '・將按句子分段解讀' };
   $('#ta').addEventListener('input', updCnt); updCnt();
   renderRand();
-  { const r = $('#rand'); if (r && revPool().length){ const a = document.createElement('a'); a.href = '#'; a.className = 'feedgo'; a.innerHTML = '繼續翻 <b>›</b><span>輕鬆翻閱新字和舊字，不設測驗</span>'; a.onclick = e => { e.preventDefault(); showFeed() }; r.after(a) } }
   $('#bGo').onclick = () => run($('#ta').value);
   $('#bPaste').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); $('#ta').value = t; run(t) }
@@ -660,10 +668,29 @@ function showInput(prefill=''){
 // ---------- 隨機學習卡（查過／收藏的字＋書店效應新字）----------
 function randPool(){
   const own = revPool().filter(x => x.meaning || x.reading).map(x => ({ src: 'own', word: x.lemma, reading: x.reading, acc: x.acc, meaning: x.meaning, sentence: x.sentence, n: x.n||1, saved: x.saved }));
-  const disc = (LS.get('jl_rand_disc', { items: [] }).items || []).filter(d => !LS.get('jl_known', {})[d.word]).map(d => ({ src: 'new', word: d.word, reading: d.reading, acc: d.acc, meaning: d.meaning, sentence: d.example || d.word, level: d.level }));
+  const disc = randDiscPool().map(d => ({ src: 'new', word: d.word, reading: d.reading, acc: d.acc, meaning: d.meaning, sentence: d.example || d.word, level: d.level, ex: d.example, exr: d.example_ruby, exzh: d.example_zh, why: d.why }));
   return own.concat(disc);
 }
+// 隨機卡：背景預備新例句（舊字）及新字，每次最多一批
+let randBusy = false;
 async function fetchDisc(){
+  const exc = LS.get('jl_rand_ex', {}), disc = LS.get('jl_rand_disc', { day: '', items: [] });
+  const need = shuffle(revPool().filter(x => !exc[x.lemma])).slice(0, 6);
+  const readyN = revPool().filter(x => exc[x.lemma]).length, discN = randDiscPool().length;
+  if (randBusy || !token() || (readyN >= 4 && discN >= 2) || (!need.length && discN >= 2)) return;
+  randBusy = true;
+  try {
+    const words = need.length ? need : revPool().slice(0, 6);
+    const r = await api('/api/review/extra', { words: words.map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '', sentence: x.sentence || '' })), n_ext: 0, n_dis: discN >= 4 ? 0 : 3, n_own: need.length, frontier: (lvGet() || { f: 3.8 }).f, exclude: rvExclude().concat(disc.items.map(d => d.word)) });
+    const e2 = LS.get('jl_rand_ex', {}); (r.own || []).forEach(o => { if (o.ex) e2[o.lemma] = { ex: o.ex, r: o.ex_ruby, zh: o.ex_zh } });
+    const ks = Object.keys(e2); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete e2[k]);
+    LS.set('jl_rand_ex', e2);
+    if ((r.discover || []).length) LS.set('jl_rand_disc', { day: new Date().toDateString(), items: (r.discover || []).concat(disc.items).slice(0, 24) });
+  } catch(e){}
+  randBusy = false;
+}
+function randDiscPool(){ const k = LS.get('jl_known', {}), w = LS.get('jl_words', []); return (LS.get('jl_rand_disc', { items: [] }).items || []).filter(d => !k[d.word] && !w.some(x => x.lemma === d.word)) }
+async function fetchDiscOld(){
   const c = LS.get('jl_rand_disc', { day: '', items: [] }), day = new Date().toDateString();
   if (c.day === day || !token()) return;
   const words = revPool().slice(0, 10).map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '' }));
@@ -678,7 +705,20 @@ function showFeed(){
   FD = { items: [], busy: false, done: false };
   main.innerHTML = `<div class="rvtop fdtop"><span><a href="#" id="fdQuit" class="rvquit">✕ 離開</a>　翻書</span><span class="sub" id="fdN"></span></div><div class="feed" id="feed"><div class="fload" id="fload">準備中…</div></div>`;
   $('#fdQuit').onclick = e => { e.preventDefault(); resetSayBtn(); FD = null; showInput() };
-  window.scrollTo(0, 0); feedMore();
+  window.scrollTo(0, 0);
+  { const p0 = shuffle(revPool()).slice(0, 3); if (p0.length){ feedLocal(p0); FD.done = false } }
+  feedMore();
+}
+// AI 未能提供內容時：直接用本機資料（收藏時的意思和句子）繼續翻
+function feedLocal(own){
+  const a = own.filter(x => !FD.items.some(i => i.word === x.lemma) && (x.meaning || x.reading)).map(x => ({ kind: 'own', word: x.lemma, reading: x.reading, acc: x.acc, mean: x.meaning, ex: x.sentence && x.sentence !== x.lemma ? x.sentence : '', saved: x.saved, n: x.n }));
+  if (!a.length) FD.done = true;
+  const start = FD.items.length; FD.items.push(...a);
+  const box = $('#feed'); if (!box){ FD.busy = false; return }
+  const ld = $('#fload'); if (ld) ld.remove();
+  box.insertAdjacentHTML('beforeend', a.map((it, k) => feedCard(it, start + k)).join('') + (FD.done ? '<div class="fload">' + (FD.items.length ? '今天已翻完，明天再來。' : '暫時沒有可翻閱的字。先查字或收藏吧。') + '</div>' : '<div class="fload" id="fload">載入更多…</div>'));
+  feedBind(start); FD.busy = false;
+  const nl = $('#fload'); if (nl && !FD.done){ const io = new IntersectionObserver(es => { if (es[0].isIntersecting){ io.disconnect(); feedMore() } }, { root: box, rootMargin: '0px 0px 120% 0px' }); io.observe(nl) }
 }
 async function feedMore(){
   if (!FD || FD.busy || FD.done) return; FD.busy = true;
@@ -691,7 +731,7 @@ async function feedMore(){
     const a = own.filter(x => gl[x.lemma] && !FD.items.some(i => i.word === x.lemma)).map(x => { const g = gl[x.lemma]; return { kind: 'own', word: x.lemma, reading: x.reading, acc: x.acc, mean: g.gloss, ex: g.ex, exr: g.ex_ruby, exzh: g.ex_zh, saved: x.saved, n: x.n, z: (r.zipf || {})[x.lemma] } });
     const b = (r.discover || []).filter(d => !FD.items.some(i => i.word === d.word)).map(d => ({ kind: 'new', word: d.word, reading: d.reading, acc: d.acc, mean: d.meaning, ex: d.example, exr: d.example_ruby, exzh: d.example_zh, why: d.why, src: d.src, level: d.level, z: d.zipf }));
     const mix = []; let i = 0, j = 0; while (i < a.length || j < b.length){ if (i < a.length) mix.push(a[i++]); if (i < a.length) mix.push(a[i++]); if (j < b.length) mix.push(b[j++]) }
-    if (!mix.length){ FD.done = true }
+    if (!mix.length){ FD.busy = false; return feedLocal(own) }
     const start = FD.items.length; FD.items.push(...mix);
     const box = $('#feed'); if (!box) return;
     const ld = $('#fload'); if (ld) ld.remove();
@@ -699,7 +739,7 @@ async function feedMore(){
     feedBind(start);
     const io = new IntersectionObserver(es => { if (es[0].isIntersecting){ io.disconnect(); feedMore() } }, { root: box, rootMargin: '0px 0px 120% 0px' });
     const nl = $('#fload'); if (nl && !FD.done) io.observe(nl);
-  } catch(e){ const ld = $('#fload'); if (ld) ld.textContent = '載入失敗，請稍後再試'; }
+  } catch(e){ feedLocal(own) }
   FD.busy = false;
 }
 function feedCard(it, k){
@@ -716,30 +756,51 @@ function feedCard(it, k){
       <div class="ibwrap"><span class="led"></span><button class="ibtn red" data-say="${k}"></button><span class="iblab">朗讀</span></div>
       <div class="ibwrap"><span class="led${LS.get('jl_words', []).some(w => w.lemma === it.word) ? ' on' : ''}" id="fdl${k}"></span><button class="ibtn" data-save="${k}"></button><span class="iblab">收藏</span></div>
       <div class="ibwrap"><span class="led"></span><button class="ibtn" data-full="${k}"></button><span class="iblab">完整卡片</span></div>
+    </div><div class="fhide">${it.kind === 'own' ? `<button class="pill" data-hide="${k}">不再出現</button>` : ''}
     </div></div>${k === 0 ? '<div class="fhint">向上滑翻下一張</div>' : ''}</section>`;
 }
 function feedBind(from){
   const box = $('#feed'); if (!box) return;
   box.querySelectorAll('.fcard').forEach(c => { const k = +c.dataset.k; if (k < from) return; const it = FD.items[k];
     c.querySelector('[data-say]').onclick = () => speak(it.ex || it.word);
+    const hd = c.querySelector('[data-hide]'); if (hd) hd.onclick = () => { hideWord(it.word); c.style.opacity = .35; hd.disabled = true };
     c.querySelector('[data-full]').onclick = () => quickCard(it.ex || it.word, it.word);
     c.querySelector('[data-save]').onclick = () => { const ws = LS.get('jl_words', []); if (!ws.some(w => w.lemma === it.word)){ ws.unshift({ lemma: it.word, reading: it.reading, acc: Number.isInteger(it.acc) ? String(it.acc) : '', meaning: it.mean, sentence: it.ex || it.word, cat: 'word', t: Date.now() }); LS.set('jl_words', ws); markDirty() } $('#fdl' + k).classList.add('on'); toast('已收藏') };
   });
   if (!box._seenObs){ box._seenObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && FD){ const it = FD.items[+e.target.dataset.k]; if (!it) return; const s = LS.get('jl_feed_seen', {}); s[it.word] = Date.now(); LS.set('jl_feed_seen', s); const n = $('#fdN'); if (n) n.textContent = (+e.target.dataset.k + 1) + ' 張' } }), { root: box, threshold: .6 }) }
   box.querySelectorAll('.fcard').forEach(c => { if (+c.dataset.k >= from) box._seenObs.observe(c) });
 }
-function renderRand(){
+let randLast = '';
+function renderRand(anim){
   const box = $('#rand'); if (!box) return;
   fetchDisc();
   const pool = randPool(); if (!pool.length){ box.innerHTML = ''; return }
-  const w = pool[Math.floor(Math.random() * pool.length)];
+  let cand = pool.length > 1 ? pool.filter(x => x.word !== randLast) : pool;
+  const nw = cand.filter(x => x.src === 'new'), od = cand.filter(x => x.src !== 'new');
+  if (nw.length && od.length) cand = Math.random() < .3 ? nw : od;
+  const exc = LS.get('jl_rand_ex', {}), ready = cand.filter(x => x.src === 'new' || exc[x.word]);
+  if (ready.length) cand = ready;
+  const w = cand[Math.floor(Math.random() * cand.length)]; randLast = w.word;
+  const ex = w.src === 'new' ? (w.ex ? { ex: w.ex, r: w.exr, zh: w.exzh } : null) : exc[w.word];
   const meta = w.src === 'new' ? '新字' + (w.level ? '・' + esc(w.level) : '') : (w.saved ? '已收藏・' : '') + '查過 ' + w.n + ' 次';
   const pitch = w.reading ? (Number.isInteger(w.acc) ? pitchHTML(w.reading, w.acc) : esc(w.reading)) : '';
   box.innerHTML = `<div class="flip"><div class="flin">
     <div class="rface"><div class="chead"><span>隨機學習卡</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rq">讀音和意思是？</div><button class="pill" id="rFlip">翻開答案</button></div>
-    <div class="rface rback"><div class="chead"><span>${w.src === 'new' ? '新字' : '單詞'}</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rp ja">${pitch}${Number.isInteger(w.acc) ? ` <span class="accn">${w.acc}</span>` : ''}</div><div class="rm">${esc(w.meaning||'')}</div><button class="pill" id="rFull">查看完整卡片</button></div>
+    <div class="rface rback"><div class="chead"><span>${w.src === 'new' ? '新字' : '單詞'}</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rp ja">${pitch}${Number.isInteger(w.acc) ? ` <span class="accn">${w.acc}</span>` : ''}</div><div class="rm">${esc(w.meaning||'')}</div>${ex ? `<div class="rex ja">${rubyHTML(ex.r, ex.ex)}</div><div class="rexz">${esc(ex.zh||'')}</div>` : ''}${w.why ? `<div class="rwhy">${esc(w.why)}</div>` : ''}<div class="rbtns"><button class="pill" id="rFull">完整卡片</button><button class="pill" id="rHide">不再出現</button><button class="pill rnext" id="rNext">下一張 ›</button></div></div>
   </div></div>`;
-  $('#rFlip').onclick = () => box.querySelector('.flip').classList.add('flipped');
+  { const fl = box.querySelector('.flin'), fs = fl.querySelectorAll('.rface'); fl.style.height = Math.max(196, ...[...fs].map(f => f.scrollHeight + 14)) + 'px' }
+  const html = box.innerHTML;
+  if (anim){   // 舊卡向左離場，新卡由右邊進場
+    box.innerHTML = '';
+    const stage = document.createElement('div'); stage.className = 'rstage'; box.appendChild(stage);
+    anim.classList.add('rout'); stage.appendChild(anim);
+    const nw = document.createElement('div'); nw.className = 'rin'; nw.innerHTML = html; stage.appendChild(nw);
+    requestAnimationFrame(() => requestAnimationFrame(() => { anim.classList.add('go'); nw.classList.add('go') }));
+    setTimeout(() => { if (anim.parentNode) anim.remove(); const f = nw.firstElementChild; if (f && stage.parentNode){ box.innerHTML = ''; box.appendChild(f) } }, 720);
+  }
+  $('#rFlip').onclick = e => e.currentTarget.closest('.flip').classList.add('flipped');
+  $('#rNext').onclick = () => { const old = $('#rNext').closest('.flip'); const wrap = document.createElement('div'); wrap.appendChild(old.cloneNode(true)); wrap.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); renderRand(wrap) };
+  $('#rHide').onclick = () => { if (w.src === 'new'){ const k = LS.get('jl_known', {}); k[w.word] = 'hide'; LS.set('jl_known', k); markDirty(); toast('不會再出現') } else hideWord(w.word); $('#rNext').click() };
   $('#rFull').onclick = () => quickCard(w.sentence || w.word, w.word);
 }
 // 不離開目前頁面，直接疊出完整字卡；關閉後還原原本的句子
@@ -995,10 +1056,12 @@ function recordSeen(u, sentence){
   s[u.lemma] = e; LS.set('jl_seen', s);
 }
 let rv = null;
+// 不再出現：放入 jl_known（會同步），溫習、隨機卡、翻書都不再出現
+function hideWord(w){ const k = LS.get('jl_known', {}); k[w] = 'hide'; LS.set('jl_known', k); markDirty(); toast('不會再出現') }
 function revPool(){
   const seen = LS.get('jl_seen', {}), known = LS.get('jl_known', {});
   LS.get('jl_words', []).forEach(w => { if (!seen[w.lemma]) seen[w.lemma] = { lemma: w.lemma, reading: w.reading, acc: w.acc && /^\d+/.test(w.acc) ? parseInt(w.acc) : null, meaning: w.meaning, sentence: w.sentence, n: 1, t: w.t, saved: true }; else seen[w.lemma].saved = true });
-  return Object.values(seen).filter(x => x.lemma && !known[x.lemma] && x.lemma.length <= 12 && !/[。！？、]/.test(x.lemma));
+  return Object.values(seen).filter(x => x.lemma && !known[x.lemma] && !(x.rare && !x.saved) && x.lemma.length <= 12 && !/[。！？、]/.test(x.lemma));
 }
 // ---------- 程度推算：frontier＝用家大約識到邊個詞頻（Zipf）為止，數字越細＝識越多深字 ----------
 const LV_START = { N5: 5.0, N4: 4.6, N3: 4.2, N2: 3.8, N1: 3.4, 'N1+': 3.0 };
@@ -1075,10 +1138,11 @@ function revMeter(){ return `<span class="rvleds">${rv.qs.map((q,k)=>`<i class="
 function revAfter(q, ok, lemma, z){
   q.res = ok ? 'ok' : 'ng'; if (lemma) revSrs(lemma, ok); lvUpdate(z, ok);
   if (!ok && !q.re && q.t !== 'dis' && q.t !== 'ext' && q.t !== 'cmp') rv.qs.push(Object.assign({}, q, { re: 1, res: null }));
-  return lemma ? `<div class="rvadj"><button class="pill" id="rvEasy">太易</button><button class="pill" id="rvAgain">再出</button></div>` : '';
+  return lemma ? `<div class="rvadj"><button class="pill" id="rvEasy">太易</button><button class="pill" id="rvAgain">再出</button><button class="pill" id="rvHide">不再出現</button></div>` : '';
 }
 function revAdjBind(q, lemma, z){
   const e = $('#rvEasy'), a = $('#rvAgain'); if (!e) return;
+  $('#rvHide').onclick = ev => { hideWord(lemma); rv.qs = rv.qs.filter((o, k) => k <= rv.i || !(o.w && o.w.lemma === lemma)); e.disabled = a.disabled = ev.currentTarget.disabled = true; ev.currentTarget.classList.add('on') };
   e.onclick = () => { const s = LS.get('jl_srs', {}), x = s[lemma]; if (x){ x.ivl = Math.min(120, Math.max(6, x.ivl * 3)); x.due = Date.now() + x.ivl * 86400000; LS.set('jl_srs', s) } lvUpdate(z, true, true); e.disabled = a.disabled = true; e.classList.add('on'); toast('會隔較長時間再出現') };
   a.onclick = () => { const s = LS.get('jl_srs', {}), x = s[lemma] || {}; x.ivl = 1; x.due = Date.now() + 86400000 - 3600000; s[lemma] = x; LS.set('jl_srs', s); if (!q.re && !rv.qs.some((o, k) => k > rv.i && o.w && o.w.lemma === lemma)) rv.qs.push(Object.assign({}, q, { re: 1, res: null })); e.disabled = a.disabled = true; a.classList.add('on'); toast('稍後及明天會再出現') };
 }
@@ -1441,9 +1505,10 @@ async function loadAI(u, sentence){
     aiCache[key] = r;
     if (!$('#ai') || $('#ai') !== box) return;
     u._ai = r;
-    try { const s = LS.get('jl_seen', {}); if (s[u.lemma]) { s[u.lemma].meaning = (r.senses && r.senses[0]) || r.zh || r.context_zh || s[u.lemma].meaning; LS.set('jl_seen', s) } } catch(e){}
+    try { const s = LS.get('jl_seen', {}); if (s[u.lemma]) { s[u.lemma].meaning = (r.senses && r.senses[0]) || r.zh || r.context_zh || s[u.lemma].meaning; if (r.rare === true || r.rare === 'true' || r.maybe) s[u.lemma].rare = true; LS.set('jl_seen', s) } } catch(e){}
+    const maybeH = r.maybe && r.maybe !== u.lemma ? `<div class="maybe">這個詞非常罕見，你可能想查「<a href="#" class="ja" id="maybeGo">${esc(r.maybe)}</a>」。罕見詞不會加入溫習。</div>` : (r.rare === true || r.rare === 'true') ? '<div class="maybe">這是古語或極罕用的詞，不會加入溫習。</div>' : '';
     const srcCls = {'辭典':'src-d','Wikipedia':'src-w','AI 推斷':'src-a'}[r.source] || '';
-    let h = `<h3>解釋${r.source ? `<span class="srctag ${srcCls}">${esc(r.source==='AI 推斷'?'AI 推斷・未經證實':r.source==='Wikipedia'?'參考 Wikipedia':'辭典')}</span>` : ''}</h3>`;
+    let h = maybeH + `<h3>解釋${r.source ? `<span class="srctag ${srcCls}">${esc(r.source==='AI 推斷'?'AI 推斷・未經證實':r.source==='Wikipedia'?'參考 Wikipedia':'辭典')}</span>` : ''}</h3>`;
     if (r.suggest && r.suggest.length){
       h += `<div class="suggest"><span class="hint">你是不是在找：</span>${r.suggest.map(x=>`<a href="#" class="pairlink jaf sugg" data-w="${esc(x.w)}">${esc(x.w)}</a>${x.src==='推測'?'<span class="hint" style="font-size:11px">（推測）</span>':''}`).join('　')}</div>`;
     }
@@ -1468,6 +1533,7 @@ async function loadAI(u, sentence){
     if (!u.expression && r.phrase && r.phrase.ja) h += `<div class="phrasebox"><p class="hint">本句固定說法</p><p><span class="ja" style="font-size:20px">${esc(r.phrase.ja)}</span>${r.phrase.reading?`　<span class="hint">${esc(r.phrase.reading)}</span>`:''}<br>${esc(r.phrase.zh||'')}</p><button class="bSavePhrase" data-ja="${esc(r.phrase.ja)}" data-rd="${esc(r.phrase.reading||'')}" data-zh="${esc(r.phrase.zh||'')}">收藏說法</button></div>`;
     if (r.example && r.example.ja) h += `<p class="hint">例句</p><p><span class="ja">${esc(r.example.ja)}</span><br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
     box.innerHTML = h;
+    { const mg = $('#maybeGo'); if (mg) mg.onclick = e => { e.preventDefault(); closeSheet(); run(r.maybe) } }
     box.querySelectorAll('.sugg').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   } catch(e){
     box.innerHTML = `<h3>解釋</h3><p class="err">${esc(e.message)}</p>`;
