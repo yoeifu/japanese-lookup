@@ -569,6 +569,17 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 #sheet p.hint{font-size:12px!important;color:#7a8186!important}
 .srcnote{font-size:11px;color:#8a9095;letter-spacing:.1em;margin-left:2px}
 .srcfoot{font-size:11.5px;color:#8a9095;letter-spacing:.1em!important;margin:14px 0 0}
+.svtags{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;align-items:center}.svtags::-webkit-scrollbar{display:none}
+.tchip{flex:none;font:inherit;font-size:12.5px;letter-spacing:.12em;padding:6px 12px;border-radius:999px;border:1px solid #cfcfca;background:#fbfbf8;color:#55606a;box-shadow:0 1px 0 #fff inset}
+.tchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tchip.add{color:#7a8186;border-style:dashed}
+.svtags a{flex:none;font-size:12px;color:#7a8186;margin-left:4px}
+.bf{display:flex;justify-content:space-between;align-items:center;gap:8px}.btg{font-size:11px;color:#7a8186;letter-spacing:.08em;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tstrip{position:fixed;left:12px;right:12px;bottom:calc(var(--tabh,92px) + 12px);z-index:75;background:#fbfbf8;border-radius:16px;padding:10px 12px;display:flex;gap:8px;align-items:center;overflow-x:auto;box-shadow:0 8px 26px rgba(0,0,0,.2);transform:translateY(16px);opacity:0;transition:.22s;scrollbar-width:none}
+.tstrip.on{transform:none;opacity:1}.tstrip .tsl{flex:none;font-size:12px;color:#7a8186;letter-spacing:.14em;margin-right:2px}
+.tedit .tchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tnew{display:flex;gap:8px;margin-bottom:14px}.tnew input,.trow input{flex:1;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #cfcfca;border-radius:10px;background:#fbfbf8;letter-spacing:.06em}
+.trow{display:flex;gap:8px;margin-bottom:8px}.tnew .pill,.trow .pill{flex:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1647,6 +1658,58 @@ function askBox(html, okText, onOk){
   const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200) };
   d.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-a]'); if (e.target === d || b){ if (b && b.dataset.a === '1') onOk(); close() } };
 }
+// ---------- 收藏分類（自訂，可多選）----------
+function folders(){ return Object.entries(LS.get('jl_folders', {})).filter(([, f]) => f && !f.del).map(([id, f]) => ({ id, name: f.name, c: f.c || f.t })).sort((a, b) => a.c - b.c) }
+function tagsOf(lemma){ return ((LS.get('jl_tags', {})[lemma] || {}).ids || []).filter(id => folders().some(f => f.id === id)) }
+function setTags(lemma, ids){ const t = LS.get('jl_tags', {}); t[lemma] = { ids: [...new Set(ids)], t: Date.now() }; LS.set('jl_tags', t); markDirty();
+  if (ids.length){ const r = LS.get('jl_tag_recent', []); LS.set('jl_tag_recent', [...new Set(ids.concat(r))].slice(0, 6)) } }
+function newFolder(name){ name = (name||'').trim().slice(0, 16); if (!name) return null; const ex = folders().find(f => f.name === name); if (ex) return ex.id;
+  const id = 'f' + Date.now().toString(36); const fs = LS.get('jl_folders', {}); fs[id] = { name, t: Date.now(), c: Date.now() }; LS.set('jl_folders', fs); markDirty(); return id }
+// 收藏後底部出現分類列，約 4 秒；不理會就保持「未分類」
+function tagStrip(lemma){
+  document.querySelectorAll('.tstrip').forEach(x => x.remove());
+  const rec = LS.get('jl_tag_recent', []), fs = folders(), order = rec.map(id => fs.find(f => f.id === id)).filter(Boolean).concat(fs.filter(f => !rec.includes(f.id))).slice(0, 5);
+  const d = document.createElement('div'); d.className = 'tstrip';
+  const draw = () => { const cur = tagsOf(lemma); d.innerHTML = `<span class="tsl">放入分類</span>${order.map(f => `<button class="tchip${cur.includes(f.id) ? ' on' : ''}" data-f="${f.id}">${esc(f.name)}</button>`).join('')}<button class="tchip add" data-f="+">＋ 新分類</button>` };
+  draw(); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+  let tm; const arm = () => { clearTimeout(tm); tm = setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 250) }, 4000) }; arm();
+  ['pointerdown','touchstart','mousedown'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
+  d.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-f]'); if (!b) return; arm();
+    if (b.dataset.f === '+'){ clearTimeout(tm); d.remove(); return tagEditor(lemma, true) }
+    const cur = tagsOf(lemma); setTags(lemma, cur.includes(b.dataset.f) ? cur.filter(x => x !== b.dataset.f) : cur.concat(b.dataset.f)); draw(); svRefresh && svRefresh() };
+}
+// 分類編輯：勾選分類、新增分類
+function tagEditor(lemma, focusNew){
+  const d = document.createElement('div'); d.className = 'askov';
+  const draw = () => { const cur = tagsOf(lemma);
+    d.innerHTML = `<div class="askbox tedit"><div class="askmsg"><span class="ja">${esc(lemma)}</span>　放入分類</div>
+      <div class="tchips">${folders().map(f => `<button class="tchip${cur.includes(f.id) ? ' on' : ''}" data-f="${f.id}">${esc(f.name)}</button>`).join('') || '<span class="hint">尚未有分類</span>'}</div>
+      <div class="tnew"><input id="tNew" placeholder="新分類名稱" maxlength="16"><button class="pill" id="tAdd">新增</button></div>
+      <div class="askbtns"><button class="pill askok" data-a="1">完成</button></div></div>` };
+  draw(); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+  ['pointerdown','mousedown','touchstart','pointerup','touchend'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
+  const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200); if (typeof svRefresh === 'function') svRefresh() };
+  const add = () => { const i = d.querySelector('#tNew'); const id = newFolder(i.value); if (id){ setTags(lemma, tagsOf(lemma).concat(id)); draw(); d.querySelector('#tNew').focus() } };
+  d.onclick = e => { e.stopPropagation(); if (e.target === d || e.target.closest('[data-a]')) return close();
+    if (e.target.closest('#tAdd')) return add();
+    const b = e.target.closest('[data-f]'); if (b){ const cur = tagsOf(lemma); setTags(lemma, cur.includes(b.dataset.f) ? cur.filter(x => x !== b.dataset.f) : cur.concat(b.dataset.f)); draw() } };
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'tNew' && !e.isComposing) add() });
+  if (focusNew) setTimeout(() => { const i = d.querySelector('#tNew'); if (i) i.focus() }, 50);
+}
+// 管理分類：改名、刪除
+function folderManager(){
+  const d = document.createElement('div'); d.className = 'askov';
+  const draw = () => { d.innerHTML = `<div class="askbox tedit"><div class="askmsg">管理分類</div>
+    ${folders().map(f => `<div class="trow"><input data-rn="${f.id}" value="${esc(f.name)}" maxlength="16"><button class="pill" data-del="${f.id}">刪除</button></div>`).join('') || '<p class="hint">尚未有分類</p>'}
+    <div class="askbtns"><button class="pill askok" data-a="1">完成</button></div></div>` };
+  draw(); document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+  ['pointerdown','mousedown','touchstart','pointerup','touchend'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
+  const save = () => { const fs = LS.get('jl_folders', {}); d.querySelectorAll('[data-rn]').forEach(i => { const v = i.value.trim(); if (v && fs[i.dataset.rn] && fs[i.dataset.rn].name !== v){ fs[i.dataset.rn].name = v.slice(0, 16); fs[i.dataset.rn].t = Date.now() } }); LS.set('jl_folders', fs); markDirty() };
+  d.onclick = e => { e.stopPropagation();
+    const del = e.target.closest('[data-del]');
+    if (del){ save(); const fs = LS.get('jl_folders', {}); fs[del.dataset.del] = Object.assign(fs[del.dataset.del], { del: 1, t: Date.now() }); LS.set('jl_folders', fs); markDirty(); if (SV.tag === del.dataset.del) SV.tag = 'all'; draw(); return }
+    if (e.target === d || e.target.closest('[data-a]')){ save(); d.classList.remove('on'); setTimeout(() => d.remove(), 200); renderSaved() } };
+}
 function saveWord(u, sentence){
   const words = LS.get('jl_words', []);
   const acc = u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n).join('・') : '';
@@ -1654,7 +1717,7 @@ function saveWord(u, sentence){
   words.unshift({ lemma:u.lemma, reading:u.lemma_reading, acc, sentence, surface:u.surface, pos: u.pos || '', cat: u.expression || u.kind === 'grammar' ? 'phrase' : 'word',
                   freq: u.freq ? u.freq.stars : null, jlpt: u.jlpt || '', meaning: u._ai?.context_zh || '', t: Date.now() });
   LS.set('jl_words', words); markDirty();
-  const l = $('#ledCSave'); if (l) l.classList.add('on'); const lb = $('#lCSave'); if (lb) lb.textContent = '已收藏'; toast('已收藏');
+  const l = $('#ledCSave'); if (l) l.classList.add('on'); const lb = $('#lCSave'); if (lb) lb.textContent = '已收藏'; tagStrip(u.lemma);
 }
 // ---------- 報錯（送到伺服器，不在介面顯示）----------
 (function(){ const old = LS.get('jl_reports', []); if (old.length){ LS.set('jl_reports_pending', LS.get('jl_reports_pending', []).concat(old)); LS.set('jl_reports', []) } })();
@@ -1790,7 +1853,7 @@ function deckFx(N){
   const fit = () => { if (!document.body.contains(space)) return; const ex = (document.documentElement.scrollHeight - innerHeight) - maxY(); if (Math.abs(ex) > 2){ space.style.height = Math.max(0, parseFloat(space.style.height) - ex) + 'px'; scrollTo(0, maxY()) } draw() };
   setTimeout(fit, 120); setTimeout(fit, 500);
 }
-const SV = { cat: 'word', sort: 'new', pos: 'all', q: '', hits: null, shown: 30 };
+const SV = { cat: 'word', sort: 'new', pos: 'all', tag: 'all', q: '', hits: null, shown: 30 };
 function wCat(w){
   if (w.cat) return w.cat;
   if (w.kind === 'phrase') return (w.lemma === w.sentence || /[。！？]$/.test(w.lemma) || w.lemma.length > 14) ? 'sent' : 'phrase';
@@ -1802,6 +1865,8 @@ function svItems(){
   const all = LS.get('jl_words', []).map((w, i) => Object.assign({ _i: i }, w));
   let xs = all.filter(w => wCat(w) === SV.cat);
   if (SV.cat === 'word' && SV.pos !== 'all') xs = xs.filter(w => wPos(w) === SV.pos);
+  if (SV.tag === 'none') xs = xs.filter(w => !tagsOf(w.lemma).length);
+  else if (SV.tag !== 'all') xs = xs.filter(w => tagsOf(w.lemma).includes(SV.tag));
   if (SV.hits) xs = xs.filter(w => SV.hits.includes(w._i));
   else if (SV.q){ const q = SV.q.toLowerCase(); xs = xs.filter(w => [w.lemma, w.reading, w.meaning, w.sentence].some(f => (f||'').toLowerCase().includes(q))) }
   const srs = LS.get('jl_srs', {});
@@ -1820,6 +1885,7 @@ function renderSaved(){
   const catN = { word: '單詞', phrase: '固定說法', sent: '句子' }, sortN = { new: '最新', old: '最舊', due: '要溫習', abc: '五十音' }, posN = { all: '全部', n: '名詞', v: '動詞', a: '形容詞', o: '其他' };
   let h = `<div class="svhead" id="svhead"><div class="seg3">${Object.entries(catN).map(([k, n]) => `<button data-cat="${k}" class="${SV.cat===k?'on':''}">${n}<small>${cnt(k)}</small></button>`).join('')}</div>
     <div class="svbar"><label>排序：<select id="svsort">${Object.entries(sortN).map(([k, n]) => `<option value="${k}"${SV.sort===k?' selected':''}>${n}</option>`).join('')}</select></label>${SV.cat === 'word' ? `<label class="svpos">詞性：<select id="svpos">${Object.entries(posN).map(([k, n]) => `<option value="${k}"${SV.pos===k?' selected':''}>${n}</option>`).join('')}</select></label>` : ''}<span class="svlinks">${deck ? '<a href="#" id="bSvGrid">‹ 一覽</a>' : ''}<a href="#" id="bSvFind"${SV.open||SV.q?' class="on"':''}>搜尋</a><a href="#" id="bExport">匯出</a></span></div>
+    <div class="svtags">${[['all','全部'],['none','未分類']].concat(folders().map(f => [f.id, f.name])).map(([k, n]) => `<button class="tchip${SV.tag===k?' on':''}" data-tg="${k}">${esc(n)}</button>`).join('')}<button class="tchip add" id="svTgAdd">＋</button>${folders().length ? '<a href="#" id="svTgMng">管理</a>' : ''}</div>
     <div class="svsearch"${SV.open||SV.q?'':' style="display:none"'}><input id="svq" placeholder="搜尋日文或中文" value="${esc(SV.q)}"></div></div><div class="svpad"></div>
 `;
   if (!xs.length){
@@ -1835,7 +1901,7 @@ function renderSaved(){
         ${SV.cat !== 'sent' && w.reading && w.reading !== w.lemma ? `<div class="br ja">${esc(w.reading)}${acc !== null ? `<em>${acc}</em>` : ''}</div>` : ''}
         ${w.meaning ? `<p class="bm">${esc(w.meaning)}</p>` : ''}
         ${SV.cat !== 'sent' && w.sentence && w.sentence !== w.lemma ? `<div class="bs ja">${esc(w.sentence)}</div>` : ''}
-        <div class="bf">查過 ${n} 次</div></div></div>` };
+        <div class="bf"><span>查過 ${n} 次</span><a href="#" class="btg" data-tl="${w._i}">${tagsOf(w.lemma).map(id => esc((folders().find(f => f.id === id)||{}).name||'')).join('・') || '＋分類'}</a></div></div></div>` };
     const groups = []; show.forEach(w => { const g = svGroup(w); if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, ws: [] }); groups[groups.length - 1].ws.push(w) });
     h += groups.map(G => `${G.g ? `<div class="bsec"><span>${esc(G.g)}・${G.ws.length} 個</span>${G.ws.length > 1 ? `<a href="#" data-deck="${esc(G.g)}">翻閱 ›</a>` : ''}</div>` : ''}<div class="bgrid">${G.ws.map(card).join('')}</div>`).join('')
       + (groups.length === 1 && !groups[0].g && show.length > 1 ? '' : '');
@@ -1858,6 +1924,15 @@ function renderSaved(){
   document.body.classList.toggle('svmode', deck);
   { const hd = document.querySelector('header'), sh = $('#svhead'); document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px'); document.documentElement.style.setProperty('--svh', sh.offsetHeight + 'px') }
   main.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { SV.cat = b.dataset.cat; SV.shown = 30; renderSaved() });
+  main.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { SV.tag = b.dataset.tg; renderSaved() });
+  { const a = $('#svTgAdd'); if (a) a.onclick = () => { const d = document.createElement('div'); d.className = 'askov';
+      d.innerHTML = `<div class="askbox tedit"><div class="askmsg">新增分類</div><div class="tnew"><input id="tNew" placeholder="例如：商務、旅行、某本書名" maxlength="16"></div><div class="askbtns"><button class="pill" data-a="0">取消</button><button class="pill askok" data-a="1">新增</button></div></div>`;
+      document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => $('#tNew').focus(), 50);
+      ['pointerdown','mousedown','touchstart','pointerup','touchend'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
+      const done = ok => { if (ok){ const id = newFolder($('#tNew').value); if (id) SV.tag = id } d.remove(); renderSaved() };
+      d.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-a]'); if (e.target === d) done(false); else if (b) done(b.dataset.a === '1') };
+      d.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) done(true) }) } }
+  { const m = $('#svTgMng'); if (m) m.onclick = e => { e.preventDefault(); folderManager() } }
   { const sp = $('#svpos'); if (sp) sp.onchange = e => { SV.pos = e.target.value; renderSaved() } }
   $('#svsort').onchange = e => { SV.sort = e.target.value; renderSaved() };
   $('#bSvFind').onclick = ev => { ev.preventDefault(); if (SV.open || SV.q){ SV.open = false; SV.q = ''; SV.hits = null; renderSaved() } else { SV.open = true; renderSaved(); $('#svq').focus() } };
@@ -1870,6 +1945,7 @@ function renderSaved(){
   };
   const words = LS.get('jl_words', []);
   main.onclick = e => {
+    const tl = e.target.closest('[data-tl]'); if (tl){ e.preventDefault(); e.stopPropagation(); return tagEditor(words[+tl.dataset.tl].lemma) }
     const d = e.target.closest('.sdel');
     if (d){ const w = words[+d.dataset.del]; const del = LS.get('jl_words_deleted', {}); del[w.lemma + '|' + w.sentence] = Date.now(); LS.set('jl_words_deleted', del);
       const all2 = words.filter(x => !(x.lemma === w.lemma && x.sentence === w.sentence)); LS.set('jl_words', all2); markDirty(); toast('已刪除'); renderSaved(); return }
@@ -2084,13 +2160,13 @@ function collectLocal(){
     words: LS.get('jl_words', []), hist: LS.get('jl_hist', []), reports: LS.get('jl_reports', []),
     hist_cleared: LS.get('jl_hist_cleared', 0), reports_cleared: LS.get('jl_reports_cleared', 0),
     words_deleted: LS.get('jl_words_deleted', {}), seen: LS.get('jl_seen', {}), srs: LS.get('jl_srs', {}), known: LS.get('jl_known', {}), streak: LS.get('jl_rev_streak', {}),
-    counts: { [devId]: LS.get('jl_counts_mine', {}) }, express: LS.get('jl_express', {})
+    counts: { [devId]: LS.get('jl_counts_mine', {}) }, express: LS.get('jl_express', {}), tags: LS.get('jl_tags', {}), folders: LS.get('jl_folders', {})
   };
 }
 function applyMerged(m){
   LS.set('jl_words', m.words || []); LS.set('jl_hist', m.hist || []); LS.set('jl_reports', m.reports || []);
   LS.set('jl_hist_cleared', m.hist_cleared || 0); LS.set('jl_reports_cleared', m.reports_cleared || 0);
-  LS.set('jl_words_deleted', m.words_deleted || {}); if (m.seen) LS.set('jl_seen', m.seen); if (m.srs) LS.set('jl_srs', m.srs); if (m.known) LS.set('jl_known', m.known); if (m.streak) LS.set('jl_rev_streak', m.streak); LS.set('jl_express', m.express || {});
+  LS.set('jl_words_deleted', m.words_deleted || {}); if (m.seen) LS.set('jl_seen', m.seen); if (m.srs) LS.set('jl_srs', m.srs); if (m.known) LS.set('jl_known', m.known); if (m.streak) LS.set('jl_rev_streak', m.streak); LS.set('jl_express', m.express || {}); if (m.tags) LS.set('jl_tags', m.tags); if (m.folders) LS.set('jl_folders', m.folders);
   const total = {};
   Object.values(m.counts || {}).forEach(c => Object.entries(c).forEach(([k,n]) => total[k] = (total[k]||0) + n));
   LS.set('jl_counts', total);

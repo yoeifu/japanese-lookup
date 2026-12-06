@@ -592,6 +592,8 @@ def _merge(a: dict, b: dict) -> dict:
     out["seen"] = newest("seen", "t")
     out["srs"] = newest("srs", "last")
     out["known"] = {**(a.get("known") or {}), **(b.get("known") or {})}
+    out["tags"] = newest("tags", "t")          # 收藏分類：{詞: {ids, t}}
+    out["folders"] = newest("folders", "t")    # 分類本身：{id: {name, t, del}}
     sa, sb = a.get("streak") or {}, b.get("streak") or {}
     out["streak"] = sa if sa.get("n", 0) >= sb.get("n", 0) else sb
     return out
