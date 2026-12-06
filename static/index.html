@@ -468,6 +468,15 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .rvleds.big{display:flex;justify-content:center;max-width:none;margin:12px 0 4px}.rvleds.big i{width:12px;height:12px}
 .rvcard{background:var(--card2)!important;border-radius:20px!important;border:0!important;box-shadow:0 1px 0 #fff inset,0 2px 3px rgba(0,0,0,.08),0 12px 26px rgba(0,0,0,.15)!important}
 .rvadj{display:flex;gap:10px;justify-content:center;margin:14px 0 2px}.rvadj .pill.on{background:#1d2328!important;color:#fff!important}
+.cmpov{position:fixed;inset:0;z-index:70;background:var(--bg,#e9e9e7);overflow:auto;padding:16px}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.cmpw{background:rgba(0,0,0,.035);border-radius:14px;padding:12px}
+.cmpword{font-size:26px}.cmpcore{margin:8px 0;font-size:14px}.cmpco{font-size:13px;color:#666;margin:2px 0}.cmpw .pill{margin-top:8px}
+.cmprule{border-left:2px solid var(--accent);padding:4px 10px;margin:12px 0;font-size:14px}
+.cmpex{background:rgba(0,0,0,.035);border-radius:12px;padding:10px 12px;margin:8px 0}.cmpex .ja{margin-top:4px}
+.rvskip{float:right;margin:-2px 0 0 8px;padding:5px 12px;font-size:13px;color:#555;background:#fbfbf8;border:1px solid #d6d6d1;border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 1px 0 #fff}
+.rvskip:active{transform:translateY(1px);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.sltype{display:flex;gap:8px;margin-top:14px}.sltype .pill{white-space:nowrap;flex:none}.sltype input{flex:1;font-size:18px;padding:10px 12px;border:1px solid #cfcfca;border-radius:10px;background:#fbfbf8}.sltype input.ok{border-color:#3c8a5a}.sltype input.ng{border-color:var(--accent)}
 .rvblank{display:inline-block;min-width:3.2em;border-bottom:2px solid var(--accent);margin:0 2px}
 .rvzh{margin:-4px 0 8px;font-size:15px!important}
 .rvlv{font-size:13px;color:#777;margin-top:12px}.rvlv b{color:#1d2328;font-weight:500}.rvlv a{color:var(--accent);margin-left:8px;text-decoration:none}
@@ -487,6 +496,23 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .bs{font-size:11.5px;color:#666;background:#ecebe5;border-radius:8px;padding:6px 8px;margin-top:7px;line-height:1.55}
 .bf{font-size:10px;color:#aaa;margin-top:7px}
 .bcard .sdel{border-radius:0 14px 14px 0!important}
+
+/* 翻書 feed */
+.feedgo{display:flex;align-items:baseline;gap:8px;margin:12px 4px 0;color:#1d2328;text-decoration:none;font-size:14px}.feedgo b{color:var(--accent);font-weight:400}.feedgo span{font-size:12px;color:#888}
+.fdtop{margin-bottom:6px}
+.feed{height:calc(100vh - var(--tabh,92px) - 150px);height:calc(100dvh - var(--tabh,92px) - 150px);overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;border-radius:22px}
+.fcard{height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 2px 14px;display:flex;flex-direction:column}
+.fin{flex:1;background:var(--card2);border-radius:20px;padding:20px 22px;box-shadow:0 1px 0 #fff inset,0 2px 3px rgba(0,0,0,.08),0 10px 22px rgba(0,0,0,.13);display:flex;flex-direction:column;overflow:hidden}
+.fin.new{box-shadow:0 1px 0 #fff inset,0 0 0 1.5px rgba(228,86,30,.35),0 10px 22px rgba(0,0,0,.13)}
+.fw{font-size:44px;font-weight:500;margin-top:18px;line-height:1.15}
+.fp{font-size:16px;margin-top:8px}
+.fm{font-size:18px;margin-top:12px}
+.fx{font-size:19px;line-height:2.1;margin-top:16px;background:#ecebe5;border-radius:12px;padding:10px 14px}
+.fxz{font-size:14px;color:#666;margin-top:8px}
+.fwhy{font-size:13px;color:#888;margin-top:12px;border-left:2px solid var(--accent);padding-left:10px}
+.fbtn{margin-top:auto!important;justify-content:center!important;gap:22px}
+.fhint{text-align:center;font-size:11px;color:#999;margin-top:8px}
+.fload{height:100%;display:flex;align-items:center;justify-content:center;color:#999;font-size:13px;scroll-snap-align:start}
 </style>
 </head>
 <body>
@@ -611,6 +637,7 @@ function showInput(prefill=''){
   const updCnt = () => { const n = $('#ta').value.trim().length, c = $('#incnt'); c.textContent = n ? n + '／' + MAXLEN : ''; c.classList.toggle('over', n > MAXLEN); if (n > MAXLEN) c.textContent += '・將按句子分段解讀' };
   $('#ta').addEventListener('input', updCnt); updCnt();
   renderRand();
+  { const r = $('#rand'); if (r && revPool().length){ const a = document.createElement('a'); a.href = '#'; a.className = 'feedgo'; a.innerHTML = '繼續翻 <b>›</b><span>輕鬆翻閱新字和舊字，不設測驗</span>'; a.onclick = e => { e.preventDefault(); showFeed() }; r.after(a) } }
   $('#bGo').onclick = () => run($('#ta').value);
   $('#bPaste').onclick = async () => {
     try { const t = await navigator.clipboard.readText(); $('#ta').value = t; run(t) }
@@ -643,6 +670,63 @@ async function fetchDisc(){
   if (!words.length) return;
   LS.set('jl_rand_disc', { day, items: c.items });
   try { const r = await api('/api/review/extra', { words, n_ext: 0, n_dis: 4, frontier: (lvGet() || { f: 3.8 }).f, exclude: rvExclude() }); LS.set('jl_rand_disc', { day, items: (r.discover||[]).concat(c.items).slice(0, 24) }) } catch(e){}
+}
+// ---------- 翻書：上下滑嘅輕鬆學習 feed（約三成新字＋七成查過嘅字，每次配全新例句）----------
+let FD = null;
+function showFeed(){
+  onListPage = false; closeSheet();
+  FD = { items: [], busy: false, done: false };
+  main.innerHTML = `<div class="rvtop fdtop"><span><a href="#" id="fdQuit" class="rvquit">✕ 離開</a>　翻書</span><span class="sub" id="fdN"></span></div><div class="feed" id="feed"><div class="fload" id="fload">準備中…</div></div>`;
+  $('#fdQuit').onclick = e => { e.preventDefault(); resetSayBtn(); FD = null; showInput() };
+  window.scrollTo(0, 0); feedMore();
+}
+async function feedMore(){
+  if (!FD || FD.busy || FD.done) return; FD.busy = true;
+  const shown = LS.get('jl_feed_seen', {}), now = Date.now();
+  const pool = shuffle(revPool().filter(x => !shown[x.lemma] || now - shown[x.lemma] > 3 * 86400000));
+  const own = (pool.length >= 3 ? pool : shuffle(revPool())).slice(0, 7);
+  try {
+    const r = await api('/api/review/extra', { words: own.map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '', sentence: x.sentence || '' })), n_ext: 0, n_dis: 3, n_own: own.length, frontier: (lvGet() || { f: 3.8 }).f, exclude: rvExclude().concat(FD.items.map(i => i.word)) });
+    const gl = {}; (r.own || []).forEach(o => gl[o.lemma] = o);
+    const a = own.filter(x => gl[x.lemma] && !FD.items.some(i => i.word === x.lemma)).map(x => { const g = gl[x.lemma]; return { kind: 'own', word: x.lemma, reading: x.reading, acc: x.acc, mean: g.gloss, ex: g.ex, exr: g.ex_ruby, exzh: g.ex_zh, saved: x.saved, n: x.n, z: (r.zipf || {})[x.lemma] } });
+    const b = (r.discover || []).filter(d => !FD.items.some(i => i.word === d.word)).map(d => ({ kind: 'new', word: d.word, reading: d.reading, acc: d.acc, mean: d.meaning, ex: d.example, exr: d.example_ruby, exzh: d.example_zh, why: d.why, src: d.src, level: d.level, z: d.zipf }));
+    const mix = []; let i = 0, j = 0; while (i < a.length || j < b.length){ if (i < a.length) mix.push(a[i++]); if (i < a.length) mix.push(a[i++]); if (j < b.length) mix.push(b[j++]) }
+    if (!mix.length){ FD.done = true }
+    const start = FD.items.length; FD.items.push(...mix);
+    const box = $('#feed'); if (!box) return;
+    const ld = $('#fload'); if (ld) ld.remove();
+    box.insertAdjacentHTML('beforeend', mix.map((it, k) => feedCard(it, start + k)).join('') + (FD.done ? '<div class="fload">今天已翻完，明天再來。</div>' : '<div class="fload" id="fload">載入更多…</div>'));
+    feedBind(start);
+    const io = new IntersectionObserver(es => { if (es[0].isIntersecting){ io.disconnect(); feedMore() } }, { root: box, rootMargin: '0px 0px 120% 0px' });
+    const nl = $('#fload'); if (nl && !FD.done) io.observe(nl);
+  } catch(e){ const ld = $('#fload'); if (ld) ld.textContent = '載入失敗，請稍後再試'; }
+  FD.busy = false;
+}
+function feedCard(it, k){
+  const lab = it.kind === 'new' ? '新字' + (it.src ? '・' + esc(it.src) : '') + (it.level ? '・' + esc(it.level) : '') : (it.saved ? '你收藏過' : '你查過 ' + (it.n || 1) + ' 次');
+  const st = it.z ? (it.z >= 5 ? 5 : it.z >= 4 ? 4 : it.z >= 3 ? 3 : 2) : 0;
+  const pitch = it.reading ? (Number.isInteger(it.acc) ? pitchHTML(it.reading, it.acc) : esc(it.reading)) : '';
+  return `<section class="fcard" data-k="${k}"><div class="fin${it.kind === 'new' ? ' new' : ''}">
+    <div class="chead"><span>${lab}</span>${freqDots(st)}</div>
+    <div class="fw ja">${esc(it.word)}</div><div class="fp ja">${pitch}</div>
+    <div class="fm">${esc(it.mean || '')}</div>
+    ${it.ex ? `<div class="fx ja">${rubyHTML(it.exr, it.ex)}</div><div class="fxz">${esc(it.exzh || '')}</div>` : ''}
+    ${it.why ? `<div class="fwhy">${esc(it.why)}</div>` : ''}
+    <div class="row ibrow small fbtn">
+      <div class="ibwrap"><span class="led"></span><button class="ibtn red" data-say="${k}"></button><span class="iblab">朗讀</span></div>
+      <div class="ibwrap"><span class="led${LS.get('jl_words', []).some(w => w.lemma === it.word) ? ' on' : ''}" id="fdl${k}"></span><button class="ibtn" data-save="${k}"></button><span class="iblab">收藏</span></div>
+      <div class="ibwrap"><span class="led"></span><button class="ibtn" data-full="${k}"></button><span class="iblab">完整卡片</span></div>
+    </div></div>${k === 0 ? '<div class="fhint">向上滑翻下一張</div>' : ''}</section>`;
+}
+function feedBind(from){
+  const box = $('#feed'); if (!box) return;
+  box.querySelectorAll('.fcard').forEach(c => { const k = +c.dataset.k; if (k < from) return; const it = FD.items[k];
+    c.querySelector('[data-say]').onclick = () => speak(it.ex || it.word);
+    c.querySelector('[data-full]').onclick = () => quickCard(it.ex || it.word, it.word);
+    c.querySelector('[data-save]').onclick = () => { const ws = LS.get('jl_words', []); if (!ws.some(w => w.lemma === it.word)){ ws.unshift({ lemma: it.word, reading: it.reading, acc: Number.isInteger(it.acc) ? String(it.acc) : '', meaning: it.mean, sentence: it.ex || it.word, cat: 'word', t: Date.now() }); LS.set('jl_words', ws); markDirty() } $('#fdl' + k).classList.add('on'); toast('已收藏') };
+  });
+  if (!box._seenObs){ box._seenObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && FD){ const it = FD.items[+e.target.dataset.k]; if (!it) return; const s = LS.get('jl_feed_seen', {}); s[it.word] = Date.now(); LS.set('jl_feed_seen', s); const n = $('#fdN'); if (n) n.textContent = (+e.target.dataset.k + 1) + ' 張' } }), { root: box, threshold: .6 }) }
+  box.querySelectorAll('.fcard').forEach(c => { if (+c.dataset.k >= from) box._seenObs.observe(c) });
 }
 function renderRand(){
   const box = $('#rand'); if (!box) return;
@@ -714,10 +798,41 @@ function splitLong(t){
   if (cur.trim()) out.push(cur);
   return out.map(x => x.trim()).filter(Boolean);
 }
+// 兩個詞用 / ／ vs ↔ 分隔：視為比較（不使用逗號、句號等句子常用標點，以免誤判）
+function cmpSplit(t){
+  const m = t.trim().match(/^([^\s\/／↔⇔、，。,.]{1,12})\s*(?:\/|／|↔|⇔|\s[vV][sS]\.?\s)\s*([^\s\/／↔⇔、，。,.]{1,12})$/);
+  const jp = x => /[\u3040-\u30ff\u4e00-\u9fff]/.test(x);
+  return m && m[1] !== m[2] && jp(m[1]) && jp(m[2]) ? [m[1], m[2]] : null;
+}
+async function showCompare(a, b, overlay=false){
+  const host = overlay ? (() => { const d = document.createElement('div'); d.className = 'cmpov'; document.body.appendChild(d); return d })() : main;
+  if (!overlay){ closeSheet(); const url = new URL(location); url.searchParams.set('q', a + ' / ' + b); history.replaceState(null, '', url);
+    const hist = LS.get('jl_hist', []).filter(h => h.text !== a + ' / ' + b); hist.unshift({ text: a + ' / ' + b, t: Date.now() }); LS.set('jl_hist', hist.slice(0,200)); markDirty() }
+  host.innerHTML = '<p class="hint"><span class="spin"></span> 比較中</p>';
+  let r; try { r = await api('/api/compare', { a, b }) } catch(e){ host.innerHTML = '<p class="hint">載入失敗，請稍後再試</p>'; return }
+  const W = r.words || [], q = r.quiz || {};
+  const col = w => `<div class="cmpw"><div class="cmpword ja">${esc(w.word||'')}</div><div class="sub ja">${esc(w.reading||'')}${w.register ? '・' + esc(w.register) : ''}</div><div class="cmpcore">${esc(w.core||'')}</div>${(w.collo||[]).map(x => `<div class="cmpco ja">${esc(x)}</div>`).join('')}<button class="pill" data-cw="${esc(w.word||'')}">完整卡片</button></div>`;
+  host.innerHTML = `<div class="rvtop"><span><a href="#" id="cmpX" class="rvquit">✕ ${overlay ? '關閉' : '離開'}</a>　近義比較</span></div>
+    <div class="rvcard"><div class="rvq">共通意思</div><p>${esc(r.same||'')}</p>
+    <div class="cmpgrid">${W.map(col).join('')}</div>
+    <div class="cmprule">${esc(r.rule||'')}</div>
+    ${(r.pairs||[]).map(p => `<div class="cmpex"><div class="ja">${rubyHTML(p.a_ruby, p.a)}</div><div class="sub">${esc(p.a_zh||'')}</div><div class="ja">${rubyHTML(p.b_ruby, p.b)}</div><div class="sub">${esc(p.b_zh||'')}</div></div>`).join('')}
+    ${q.sentence ? `<div class="rvq" style="margin-top:18px">小測：哪一個較適合？</div><div class="rvs ja">${rubyHTML(q.ruby, q.sentence)}</div><div class="sub rvzh">${esc(q.zh||'')}</div>
+    <div class="rvopts">${[a, b].map((o,k) => `<button class="rvopt ja" data-cq="${k}">${esc(o)}</button>`).join('')}</div><div id="cmpAns"></div>` : ''}</div>`;
+  host.querySelector('#cmpX').onclick = e => { e.preventDefault(); if (overlay) host.remove(); else showInput() };
+  host.querySelectorAll('[data-cw]').forEach(x => x.onclick = () => { if (overlay) host.remove(); quickCard(x.dataset.cw, x.dataset.cw) });
+  host.querySelectorAll('[data-cq]').forEach(x => x.onclick = () => {
+    const ok = +x.dataset.cq === q.answer;
+    host.querySelectorAll('[data-cq]').forEach(y => { y.disabled = true; if (+y.dataset.cq === q.answer) y.classList.add('ok') }); if (!ok) x.classList.add('ng');
+    host.querySelector('#cmpAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc([a, b][q.answer]) + '</span>」'}<br><span class="sub">${esc(q.explain||'')}</span></div>`;
+  });
+}
 async function run(text, opts={}){
   onListPage = false;
   text = (text||'').trim();
   if (!text) return;
+  const cm = !opts.seg && cmpSplit(text);
+  if (cm){ showCompare(cm[0], cm[1]); return }
   if (!opts.seg){ SEG = null; if (text.length > MAXLEN){ const parts = splitLong(text); if (parts.length > 1){ SEG = { parts, i: 0 }; toast('內容較長，已分成 ' + parts.length + ' 段'); text = parts[0] } } }
   closeSheet();
   main.innerHTML = '<p class="hint"><span class="spin"></span> 分析中</p>';
@@ -910,23 +1025,23 @@ function showReview(){
   const pool = revPool(), srs = LS.get('jl_srs', {}), now = Date.now();
   const due = pool.filter(x => srs[x.lemma] && srs[x.lemma].due <= now).sort((a,b)=>srs[a.lemma].due - srs[b.lemma].due);
   const fresh = pool.filter(x => !srs[x.lemma]).sort((a,b)=>(b.saved?2:0)+(b.n||0) - ((a.saved?2:0)+(a.n||0)));
-  const own = due.concat(fresh).slice(0, 7);   // 每日一小疊：唔顯示積壓數量，最需要溫嘅先出
-  const nExt = own.length >= 2 ? 2 : own.length ? 1 : 0, nDis = own.length ? 3 : 0;
+  const own = due.concat(fresh).slice(0, 6);   // 每日一小疊：唔顯示積壓數量，最需要溫嘅先出
+  const nCmp = own.length >= 2 ? 2 : own.length ? 1 : 0, nExt = own.length >= 3 ? 1 : 0, nDis = own.length ? 4 : 0;   // 新字大約佔三成
   const streak = LS.get('jl_rev_streak', { n: 0, day: '' });
   if (!own.length){
     main.innerHTML = `<div class="rvcard"><div class="rvq">今日溫習</div><p>查字或者收藏之後，這裡就會出現溫習內容。</p></div>`; return }
-  main.innerHTML = `<div class="rvtop"><span>今日溫習</span><span>${own.length + nExt + nDis} 題</span></div>
-    <div class="rvcard"><div class="rvq">今日內容</div><div class="rvbig ja">${own.length + nExt + nDis}</div>
-    <div class="rvmix"><i style="flex:${own.length};background:#1c2830"></i><i style="flex:${nExt};background:var(--accent)"></i><i style="flex:${nDis};background:#9aa0a5"></i></div>
-    <div class="rvleg"><span><b style="background:#1c2830"></b>查過的字 ${own.length}</span><span><b style="background:var(--accent)"></b>延伸 ${nExt}</span><span><b style="background:#9aa0a5"></b>新發現 ${nDis}</span></div>
-    <div class="rvans">連續溫習 <b>${streak.n||0}</b> 日・預計 ${Math.ceil((own.length + nExt + nDis) * 0.4)} 分鐘</div>
+  main.innerHTML = `<div class="rvtop"><span>今日溫習</span><span>${own.length + nExt + nCmp + nDis} 題</span></div>
+    <div class="rvcard"><div class="rvq">今日內容</div><div class="rvbig ja">${own.length + nExt + nCmp + nDis}</div>
+    <div class="rvmix"><i style="flex:${own.length};background:#1c2830"></i><i style="flex:${nExt + nCmp};background:var(--accent)"></i><i style="flex:${nDis};background:#9aa0a5"></i></div>
+    <div class="rvleg"><span><b style="background:#1c2830"></b>查過的字 ${own.length}</span><span><b style="background:var(--accent)"></b>延伸及比較 ${nExt + nCmp}</span><span><b style="background:#9aa0a5"></b>新發現 ${nDis}</span></div>
+    <div class="rvans">連續溫習 <b>${streak.n||0}</b> 日・預計 ${Math.ceil((own.length + nExt + nCmp + nDis) * 0.4)} 分鐘</div>
     <div class="rvlv">推算程度：<b>${lvLabel(lvGet().f)}</b>（按溫習成績自動調整）<a href="#" id="rvLvSet">更改</a></div></div>
     <div class="row ibrow"><div class="ibwrap"><span class="led" id="ledRv"></span><button class="ibtn red" id="bRvGo" aria-label="開始"></button><span class="iblab">開始</span></div></div>`;
   $('#rvLvSet').onclick = e => { e.preventDefault(); lvChooser(showReview) };
   $('#bRvGo').onclick = async () => {
     $('#ledRv').classList.add('on');
     rv = { qs: [], i: 0, ok: 0, extra: null };
-    try { rv.extra = await api('/api/review/extra', { words: own.concat(fresh.slice(6, 14)).map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '', sentence: x.sentence || '' })), n_ext: nExt, n_dis: nDis, n_own: own.length, frontier: lvGet().f, exclude: rvExclude() }) } catch(e){ rv.extra = { extend: [], discover: [], own: [] } }
+    try { rv.extra = await api('/api/review/extra', { words: own.concat(fresh.slice(6, 14)).map(x => ({ lemma: x.lemma, reading: x.reading, meaning: x.meaning || '', sentence: x.sentence || '' })), n_ext: nExt, n_cmp: nCmp, n_dis: nDis, n_own: own.length, frontier: lvGet().f, exclude: rvExclude() }) } catch(e){ rv.extra = { extend: [], discover: [], own: [] } }
     const gl = {}; (rv.extra.own||[]).forEach(o => gl[o.lemma] = o);
     // 每個字只出一題：有 AI 干擾項就考意思，否則考重音；兩樣都有就輪流
     // 每個字一題，四種題型輪流：認得（意思）、重音、用到（句子挖空）、聽到（聽音揀字）
@@ -935,16 +1050,19 @@ function showReview(){
       if (g) x.gloss = g.gloss;
       const canCloze = g && g.ex && g.ex_word && g.ex.includes(g.ex_word) && (g.near||[]).length >= 2;
       const others = own.filter(o => o.lemma !== x.lemma).map(o => o.lemma);
-      const canListen = x.reading && ((g && (g.near||[]).length >= 2) || others.length >= 3);
+      const lowLv = (lvGet() || { f: 3.8 }).f >= 4.4;   // N4、N5：單詞聽力；N3 以上：句子聽力
+      const canSL = !lowLv && g && g.ex && g.ex_word && g.ex.includes(g.ex_word) && (g.sound||[]).length >= 2;
+      const canListen = (lowLv && x.reading) || canSL && ((g && (g.near||[]).length >= 2) || others.length >= 3);
       const order = ['mean', 'acc', 'cloze', 'listen'], want = order[k % 4];
       const can = { mean: !!g, acc: canAcc, cloze: canCloze, listen: canListen };
       const t = can[want] ? want : order.find(o => can[o]);
       if (t === 'mean') qs.push({ t, w: x, opts: shuffle([g.gloss].concat(g.distractors.slice(0, 3))) });
       else if (t === 'acc') qs.push({ t, w: x });
       else if (t === 'cloze') qs.push({ t, w: x, g, opts: shuffle([x.lemma].concat(g.near.slice(0, 3))) });
+      else if (t === 'listen' && !lowLv) qs.push({ t: 'slisten', w: x, g, type: (LS.get('jl_lsn', {})[x.lemma]||0) >= 1, opts: shuffle([g.ex_word].concat(g.sound.slice(0, 3))) });
       else if (t === 'listen') qs.push({ t, w: x, opts: shuffle([x.lemma].concat((g && g.near && g.near.length >= 2 ? g.near : shuffle(others)).slice(0, 3))) });
     });
-    const ext = (rv.extra.extend||[]).map(e => ({ t: 'ext', e })), dis = (rv.extra.discover||[]).map(d => ({ t: 'dis', d }));
+    const ext = (rv.extra.compare||[]).map(c => ({ t: 'cmp', c })).concat((rv.extra.extend||[]).map(e => ({ t: 'ext', e }))), dis = (rv.extra.discover||[]).map(d => ({ t: 'dis', d }));
     // 交錯排列：查過的字為主，延伸與新發現穿插
     const mix = []; let a = 0, b = 0, c = 0;
     while (a < qs.length || b < ext.length || c < dis.length){ if (a < qs.length) mix.push(qs[a++]); if (a < qs.length) mix.push(qs[a++]); if (b < ext.length) mix.push(ext[b++]); if (c < dis.length) mix.push(dis[c++]) }
@@ -956,13 +1074,13 @@ function revMeter(){ return `<span class="rvleds">${rv.qs.map((q,k)=>`<i class="
 // 答完：記錄、排程、程度、答錯今日最後再出一次；回傳「太易／再出」細掣
 function revAfter(q, ok, lemma, z){
   q.res = ok ? 'ok' : 'ng'; if (lemma) revSrs(lemma, ok); lvUpdate(z, ok);
-  if (!ok && !q.re && q.t !== 'dis' && q.t !== 'ext') rv.qs.push(Object.assign({}, q, { re: 1, res: null }));
+  if (!ok && !q.re && q.t !== 'dis' && q.t !== 'ext' && q.t !== 'cmp') rv.qs.push(Object.assign({}, q, { re: 1, res: null }));
   return lemma ? `<div class="rvadj"><button class="pill" id="rvEasy">太易</button><button class="pill" id="rvAgain">再出</button></div>` : '';
 }
 function revAdjBind(q, lemma, z){
   const e = $('#rvEasy'), a = $('#rvAgain'); if (!e) return;
-  e.onclick = () => { const s = LS.get('jl_srs', {}), x = s[lemma]; if (x){ x.ivl = Math.min(120, Math.max(6, x.ivl * 3)); x.due = Date.now() + x.ivl * 86400000; LS.set('jl_srs', s) } lvUpdate(z, true, true); e.disabled = a.disabled = true; e.classList.add('on'); toast('會隔耐啲先再出') };
-  a.onclick = () => { const s = LS.get('jl_srs', {}), x = s[lemma] || {}; x.ivl = 1; x.due = Date.now() + 86400000 - 3600000; s[lemma] = x; LS.set('jl_srs', s); if (!q.re && !rv.qs.some((o, k) => k > rv.i && o.w && o.w.lemma === lemma)) rv.qs.push(Object.assign({}, q, { re: 1, res: null })); e.disabled = a.disabled = true; a.classList.add('on'); toast('今日稍後同明天會再出') };
+  e.onclick = () => { const s = LS.get('jl_srs', {}), x = s[lemma]; if (x){ x.ivl = Math.min(120, Math.max(6, x.ivl * 3)); x.due = Date.now() + x.ivl * 86400000; LS.set('jl_srs', s) } lvUpdate(z, true, true); e.disabled = a.disabled = true; e.classList.add('on'); toast('會隔較長時間再出現') };
+  a.onclick = () => { const s = LS.get('jl_srs', {}), x = s[lemma] || {}; x.ivl = 1; x.due = Date.now() + 86400000 - 3600000; s[lemma] = x; LS.set('jl_srs', s); if (!q.re && !rv.qs.some((o, k) => k > rv.i && o.w && o.w.lemma === lemma)) rv.qs.push(Object.assign({}, q, { re: 1, res: null })); e.disabled = a.disabled = true; a.classList.add('on'); toast('稍後及明天會再出現') };
 }
 function revSrs(lemma, ok){
   const s = LS.get('jl_srs', {}), e = s[lemma] || { ivl: 0 };
@@ -976,7 +1094,12 @@ function revBind(sayText){
   if ($('#bRvSay')) $('#bRvSay').onclick = ev => toggleSpeak(ev.currentTarget, sayText, '朗讀');
   $('#bRvNext').onclick = () => { resetSayBtn(); rv.i++; revQ() };
 }
-function revQ(){
+document.addEventListener('click', e => { if (e.target.id !== 'rvSkip') return; e.preventDefault();
+  try { resetSayBtn(); speechSynthesis.cancel() } catch(_){}
+  const q = rv.qs[rv.i]; if (q && !q.res) q.res = 'skip'; rv.i++; revQ() });
+function revSkipBtn(){ const c = main.querySelector('.rvcard'); if (c && rv.i < rv.qs.length && !c.querySelector('#rvSkip')) c.insertAdjacentHTML('afterbegin', '<button id="rvSkip" class="rvskip">略過 ›</button>') }
+function revQ(){ revQ0(); revSkipBtn() }
+function revQ0(){
   if (rv.i >= rv.qs.length){
     const st = LS.get('jl_rev_streak', { n: 0, day: '' }), today = new Date().toDateString(), y = new Date(Date.now()-86400000).toDateString();
     if (st.day !== today){ st.n = st.day === y ? (st.n||0) + 1 : 1; st.day = today; LS.set('jl_rev_streak', st) }
@@ -1021,19 +1144,71 @@ function revQ(){
       $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc(w.lemma) + '</span>」'}<div class="rvex ja">${rubyHTML(g.ex_ruby, g.ex)}</div>${w.gloss ? `<span class="sub">${esc(w.gloss)}</span>` : ''}</div>` + adj + revNextRow(g.ex);
       revBind(g.ex); revAdjBind(q, w.lemma, w.z);
     });
+  } else if (q.t === 'slisten'){
+    const w = q.w, g = q.g, opts = q.opts, i0 = g.ex.indexOf(g.ex_word); q.plays = q.plays || 0;
+    const blank = esc(g.ex.slice(0, i0)) + '<span class="rvblank">　　</span>' + esc(g.ex.slice(i0 + g.ex_word.length));
+    main.innerHTML = top + `<div class="rvcard"><span class="rvsrc">${w.saved ? '你收藏過' : '你查過 ' + (w.n||1) + ' 次'}・句子聽力</span>
+      <div class="rvq">先聽一句日文，再填出空格的詞</div>
+      <div class="row ibrow" style="justify-content:center;margin:14px 0"><div class="ibwrap"><span class="led" id="ledSl"></span><button class="ibtn red" id="bRvPlay"></button><span class="iblab" id="lSl">播放</span></div></div>
+      <div id="slBody" style="display:none"><div class="rvs ja">${blank}</div>
+      ${q.type ? `<div class="sltype"><input id="slIn" class="ja" placeholder="用平假名輸入" autocomplete="off" autocapitalize="off"><button class="pill" id="slOk">確定</button></div>`
+               : `<div class="rvopts">${opts.map((o,k)=>`<button class="rvopt ja" data-o="${k}">${esc(o)}</button>`).join('')}</div>`}</div><div id="rvAns"></div></div>`;
+    const play = () => {
+      q.plays++; const slow = q.plays >= 3; $('#ledSl').classList.add('on');
+      try { if (curAudio) curAudio.pause() } catch(e){}
+      const done = () => { $('#ledSl') && $('#ledSl').classList.remove('on'); const bd = $('#slBody'); if (bd) bd.style.display = ''; const l = $('#lSl'); if (l) l.textContent = q.plays >= 2 ? '再聽一次（慢速）' : '再聽一次' };
+      if (!token()){ browserSpeak(g.ex, slow ? 0.72 : 0.9); setTimeout(done, g.ex.length * 170); return }
+      curAudio = new Audio('/api/tts?engine=azure&rate=' + (slow ? '-20%25' : '0%25') + '&k=' + encodeURIComponent(token()) + '&text=' + encodeURIComponent(g.ex));
+      curAudio.onended = done; curAudio.onerror = () => { curAudio = null; browserSpeak(g.ex, slow ? 0.72 : 0.9); setTimeout(done, g.ex.length * 170) };
+      curAudio.play().catch(() => setTimeout(done, 300));
+    };
+    $('#bRvPlay').onclick = () => { if (!q.answered) play(); else speak(g.ex) };
+    const kata2hira = t => t.replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+    const finish = ok => {
+      q.answered = 1; if (ok) rv.ok++; const adj = revAfter(q, ok, w.lemma, w.z);
+      const st = LS.get('jl_lsn', {}); st[w.lemma] = ok ? (st[w.lemma]||0) + 1 : 0; LS.set('jl_lsn', st);
+      const ll = LS.get('jl_lv_listen', { n: 0, s: 0 }); ll.n++; ll.s += ok ? (q.plays <= 1 ? 1 : q.plays === 2 ? 0.6 : 0.3) : 0; LS.set('jl_lv_listen', ll);
+      $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc(g.ex_word) + '</span>」'}${g.ex_reading ? '（<span class="ja">' + esc(g.ex_reading) + '</span>）' : ''}<span class="sub">・聽了 ${q.plays} 次</span><div class="rvex ja">${rubyHTML(g.ex_ruby, g.ex)}</div><span class="sub">${esc(g.ex_zh||'')}</span></div>` + adj + revNextRow(g.ex);
+      revBind(g.ex); revAdjBind(q, w.lemma, w.z); const l = $('#lSl'); if (l) l.textContent = '播放';
+    };
+    main.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      const ok = opts[+b.dataset.o] === g.ex_word;
+      main.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (opts[+x.dataset.o] === g.ex_word) x.classList.add('ok') }); if (!ok) b.classList.add('ng');
+      finish(ok);
+    });
+    if (q.type){
+      const sub = () => { const v = kata2hira(($('#slIn').value||'').replace(/\s/g, '')); if (!v) return;
+        const ok = v === kata2hira(g.ex_reading||'') || v === g.ex_word; $('#slIn').disabled = $('#slOk').disabled = true; $('#slIn').classList.add(ok ? 'ok' : 'ng'); finish(ok) };
+      $('#slOk').onclick = sub; $('#slIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) sub() };
+    }
   } else if (q.t === 'listen'){
     const w = q.w, opts = q.opts;
     main.innerHTML = top + `<div class="rvcard"><span class="rvsrc">${w.saved ? '你收藏過' : '你查過 ' + (w.n||1) + ' 次'}・聽音</span>
-      <div class="rvq">聽讀音，揀返是哪一個詞</div>
+      <div class="rvq">聽讀音，選出是哪一個詞</div>
       <div class="row ibrow" style="justify-content:center;margin:14px 0"><div class="ibwrap"><span class="led"></span><button class="ibtn red" id="bRvPlay"></button><span class="iblab">播放</span></div></div>
       <div class="rvopts">${opts.map((o,k)=>`<button class="rvopt ja" data-o="${k}">${esc(o)}</button>`).join('')}</div><div id="rvAns"></div></div>`;
     $('#bRvPlay').onclick = () => speak(w.reading || w.lemma);
-    setTimeout(() => { try { speak(w.reading || w.lemma) } catch(e){} }, 300);
     main.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
       const ok = opts[+b.dataset.o] === w.lemma; if (ok) rv.ok++; const adj = revAfter(q, ok, w.lemma, w.z);
       main.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (opts[+x.dataset.o] === w.lemma) x.classList.add('ok') }); if (!ok) b.classList.add('ng');
       $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc(w.lemma) + '</span>」'}：${w.reading && Number.isInteger(w.acc) ? `<span class="ja">${pitchHTML(w.reading, w.acc)}</span>` : esc(w.reading||'')}${w.gloss ? `<br><span class="sub">${esc(w.gloss)}</span>` : ''}</div>` + adj + revNextRow(w.lemma);
       revBind(w.reading || w.lemma); revAdjBind(q, w.lemma, w.z);
+    });
+  } else if (q.t === 'cmp'){
+    const c = q.c, opts = [c.a, c.b], i0 = c.sentence.indexOf('＿'), i1 = c.sentence.lastIndexOf('＿') + 1;
+    const blank = esc(c.sentence.slice(0, i0)) + '<span class="rvblank">　　</span>' + esc(c.sentence.slice(i1));
+    main.innerHTML = top + `<div class="rvcard"><span class="rvsrc ext">近義比較・<span class="ja">${esc(c.a)}</span> 與新字 <span class="ja">${esc(c.b)}</span></span>
+      <div class="rvq">哪一個詞較適合這句？</div><div class="rvs ja">${blank}</div><div class="sub rvzh">${esc(c.zh||'')}</div>
+      <div class="rvopts">${opts.map((o,k)=>`<button class="rvopt ja" data-o="${k}">${esc(o)}${k && c.b_reading && c.b_reading !== c.b ? `<br><span class="sub">${esc(c.b_reading)}</span>` : ''}</button>`).join('')}</div><div id="rvAns"></div></div>`;
+    main.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      const ok = +b.dataset.o === c.answer; if (ok) rv.ok++; revAfter(q, ok, null);
+      main.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (+x.dataset.o === c.answer) x.classList.add('ok') }); if (!ok) b.classList.add('ng');
+      const full = c.sentence.replace(/＿+/, opts[c.answer]);
+      $('#rvAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc(opts[c.answer]) + '</span>」'}<br><span class="sub">${esc(c.explain||'')}</span><br><span class="sub">新字：<span class="ja">${esc(c.b)}</span>${c.b_reading && c.b_reading !== c.b ? '（' + esc(c.b_reading) + '）' : '　'}${esc(c.b_zh||'')}</span></div>
+        <div class="rvadj"><button class="pill" id="rvCmpSave">收藏 ${esc(c.b)}</button><button class="pill" id="rvCmpFull">詳細比較</button></div>` + revNextRow(full);
+      revBind(full);
+      $('#rvCmpSave').onclick = e => { const ws = LS.get('jl_words', []); if (!ws.some(w => w.lemma === c.b)){ ws.unshift({ lemma: c.b, reading: c.b_reading || '', acc: '', meaning: c.b_zh || '', sentence: full, cat: 'word', t: Date.now() }); LS.set('jl_words', ws); markDirty() } e.currentTarget.disabled = true; e.currentTarget.classList.add('on'); toast('已收藏') };
+      $('#rvCmpFull').onclick = () => showCompare(c.a, c.b, true);
     });
   } else if (q.t === 'ext'){
     const e = q.e;
@@ -1272,11 +1447,13 @@ async function loadAI(u, sentence){
     if (r.suggest && r.suggest.length){
       h += `<div class="suggest"><span class="hint">你是不是在找：</span>${r.suggest.map(x=>`<a href="#" class="pairlink jaf sugg" data-w="${esc(x.w)}">${esc(x.w)}</a>${x.src==='推測'?'<span class="hint" style="font-size:11px">（推測）</span>':''}`).join('　')}</div>`;
     }
+    // 只輸入咗呢個詞本身（冇句子）：唔顯示「本句意思」同「本句」標籤
+    const solo = (() => { const t = ((current && current.text) || '').replace(/[。．.！？!?、\s]/g, ''); return t === (u.surface || '') || t === (u.lemma || '') })();
     if (r.senses && r.senses.length){
-      const used = +r.sense_used || 0;
+      const used = solo ? 0 : (+r.sense_used || 0);
       h += `<p class="hint" style="margin:4px 0 4px">基本意思</p><ol class="senses">${r.senses.map((x,i)=>`<li class="${i+1===used?'used':''}">${esc(x)}${i+1===used?'<span class="usedtag">本句</span>':''}</li>`).join('')}</ol>`;
     }
-    if (r.context_zh) h += `${r.senses && r.senses.length ? '<p class="hint" style="margin:12px 0 4px">本句意思</p>' : ''}<div class="ctx">${esc(r.context_zh)}</div>`;
+    if (r.context_zh && !(solo && r.senses && r.senses.length)) h += `${r.senses && r.senses.length ? '<p class="hint" style="margin:12px 0 4px">本句意思</p>' : ''}<div class="ctx">${esc(r.context_zh)}</div>`;
     if (r.register) {
       const map = {'書面':'書面語','書面語':'書面語','口語':'口語','通用':'通用','中性':'通用'};
       const reg = map[r.register] || r.register;

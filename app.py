@@ -191,8 +191,15 @@ async def _ask_raw(prompt: str, strong: bool = False):
                     "zh": "街市；市場", "senses": ["街市、菜市場", "（經濟）市場、行情"], "sense_used": 1,
                     "note": "實體市場讀いちば，經濟用語讀しじょう。", "phrase": {"ja": "", "reading": "", "zh": ""},
                     "example": {"ja": "朝早く市場へ買い物に行く。", "zh": "一早去街市買東西。"}}
+        if "比較以下兩個日文詞" in prompt:
+            return {"same": "兩者都表示遇到意外情況時不知如何是好。",
+                    "words": [{"word": "戸惑う", "reading": "とまどう", "core": "突如其來、一時不知如何應對", "register": "通用", "collo": ["対応に戸惑う", "戸惑いを隠せない"]},
+                              {"word": "迷う", "reading": "まよう", "core": "在幾個選擇之間猶豫不決", "register": "通用", "collo": ["道に迷う", "判断に迷う"]}],
+                    "rule": "重點在「突然、反應不及」用戸惑う；重點在「選擇、拿不定主意」用迷う。",
+                    "pairs": [{"a": "急に英語で話しかけられて戸惑った。", "b": "どちらの服を買うか迷っている。", "a_zh": "突然被人用英語搭話，一時不知所措。", "b_zh": "正在猶豫買哪件衣服。"}],
+                    "quiz": {"sentence": "初めての職場で、慣れないルールに＿＿＿。", "answer": 0, "zh": "在第一份工作，對不熟悉的規則感到無所適從。", "explain": "面對陌生環境、不知如何應對，用戸惑う。"}}
         if "請出兩類溫習內容" in prompt:
-            return {"extend": [
+            return {"compare": [{"base": "戸惑う", "a": "戸惑う", "b": "うろたえる", "b_reading": "うろたえる", "b_zh": "驚慌失措", "sentence": "地震の揺れに＿＿＿、外へ飛び出した。", "zh": "被地震嚇得驚慌失措，衝了出去。", "answer": 1, "explain": "「うろたえる」帶有慌張、失去冷靜的動作；「戸惑う」只是不知如何應對，較平靜。"}], "extend": [
                 {"base": "確認する", "kind": "場合說法", "question": "同事之間說「我先看看」，換成商務電郵請對方確認，應該怎樣寫？", "sentence": "ちょっと確認するね。",
                  "options": ["確認いたします", "ご確認いただけますでしょうか", "チェックしときます", "確認してね"], "answer": 1, "explain": "「確認いたします」是自己去確認（謙讓）；請對方確認要用「ご確認いただけますでしょうか」。"},
                 {"base": "戸惑い", "kind": "近義分別", "question": "突然被問到沒有準備的問題，一時不知如何反應，最貼切的是？", "sentence": "",
@@ -203,7 +210,7 @@ async def _ask_raw(prompt: str, strong: bool = False):
                 {"word": "手応え", "reading": "てごたえ", "level": "N2", "meaning": "做完之後感覺到的把握", "distractors": ["事前的心理準備", "對結果的失望", "旁人的評價"], "example": "今回の面接は手応えがあった。", "example_zh": "今次面試覺得有把握。", "why": "與你查過的「やり遂げる」一樣，描述做事之後的感受。"},
                 {"word": "途方に暮れる", "reading": "とほうにくれる", "level": "N1", "meaning": "走投無路、不知如何是好", "distractors": ["猶豫不決", "心情低落", "迷失方向"], "example": "道に迷って途方に暮れた。", "example_zh": "迷了路，不知如何是好。", "why": "比你查過的「戸惑い」程度更強。"},
                 {"word": "一環", "reading": "いっかん", "level": "N1", "meaning": "（計劃的）一部分", "distractors": ["一次過、一口氣", "唯一的方法", "整體方針"], "example": "研修の一環として工場を見学した。", "example_zh": "作為培訓的一部分參觀了工廠。", "why": "與你查過的「一元的」一樣，常見於公司文件。"}],
-              "own": [{"lemma": "戸惑う", "gloss": "不知所措、困惑", "distractors": ["猶豫不決", "長期苦惱", "驚慌逃走"], "ex": "新しいシステムの操作に戸惑う社員が多い。", "ex_word": "戸惑う", "ex_zh": "很多員工對新系統的操作感到無所適從。", "near": ["迷う", "悩む", "慌てる"]},
+              "own": [{"lemma": "戸惑う", "gloss": "不知所措、困惑", "distractors": ["猶豫不決", "長期苦惱", "驚慌逃走"], "ex": "新しいシステムの操作に戸惑う社員が多い。", "ex_word": "戸惑う", "ex_zh": "很多員工對新系統的操作感到無所適從。", "near": ["迷う", "悩む", "慌てる"], "ex_reading": "とまどう", "sound": ["戸締まる", "留まる", "惑う"]},
                       {"lemma": "通う", "gloss": "定期往返", "distractors": ["偶然經過", "搬家遷居", "短暫停留"], "ex": "週に三回ジムに通っている。", "ex_word": "通って", "ex_zh": "每星期去三次健身室。", "near": ["寄る", "訪れる", "戻る"]},
                       {"lemma": "東京", "gloss": "日本首都", "distractors": ["日本古都", "北海道首府", "九州大城市"]}]}
         if "日語讀音專家" in prompt:
@@ -923,8 +930,43 @@ B. discover（{n_dis} 個）：書店效應——在書店隨手翻到、帶來�
 C. own（只處理列表中前 {n_own} 個詞，每個一項）：為溫習準備三種題目的材料。
   {{"lemma":"列表中的詞","gloss":"這個詞的核心意思，繁體中文，十二字以內，不要整句解釋","distractors":["三個意思相近、容易混淆但錯誤的繁體中文意思，長度與 gloss 相若"],
     "ex":"一句全新、自然、有足夠上下文的日文例句（不要用他原本查詢的句子），句中要用到這個詞","ex_word":"這個詞在 ex 句中實際出現的寫法（可能是活用形）","ex_zh":"ex 的繁體中文翻譯",
-    "near":["三個與這個詞意思或用法相近、但放在 ex 句中並不恰當的日文詞（辭書形）"]}}
-輸出格式：{{"extend":[...],"discover":[...],"own":[...]}}"""
+    "near":["三個與這個詞意思或用法相近、但放在 ex 句中並不恰當的日文詞（辭書形）"],
+    "ex_reading":"ex_word 的平假名讀音（照句中活用形）","sound":["三個發音與 ex_word 相近、容易聽錯的日文詞，寫成與 ex_word 相同的活用形，例如 通って → 買って、使って、通じて"]}}
+D. compare（{n_cmp} 題）：近義詞比較題，目的是同時教一個新詞。從列表中揀一個詞作 a，再配一個他未必認識、意思相近但語感或用法不同的日文詞作 b（不可是列表中的詞）。寫一句只適合其中一個詞的日文句子，用「＿＿＿」代表空格。每題的 a 必須不同。
+  {{"base":"列表中的詞","a":"同 base","b":"新的近義詞（辭書形）","b_reading":"b 的平假名讀音","b_zh":"b 的意思，繁體中文，十字以內","sentence":"含＿＿＿的日文句子","zh":"句子的繁體中文翻譯","answer":0 代表 a、1 代表 b,"explain":"繁體中文，一至兩句，說明兩詞的分別"}}
+輸出格式：{{"extend":[...],"discover":[...],"own":[...],"compare":[...]}}"""
+
+COMPARE_PROMPT2 = """所有中文必須使用繁體中文書面語，不可使用粵語口語字（如 係、嘅、唔、咗、點、睇）。
+學習者是以粵語為母語、程度約 N1 的日語學習者。請比較以下兩個日文詞的分別：「{a}」和「{b}」。
+如果兩者其實意思無關，same 寫「兩者意思不同」，其餘照樣填寫。
+只輸出 JSON：
+{{"same":"一句：兩者共通的意思",
+ "words":[{{"word":"{a}","reading":"平假名","core":"核心語感，二十字以內","register":"書面／口語／通用／敬語","collo":["兩個常用搭配（日文）"]}},{{"word":"{b}", ...同上}}],
+ "rule":"一句：甚麼時候用哪一個",
+ "pairs":[{{"a":"用 {a} 的自然例句","b":"用 {b} 的自然例句","a_zh":"翻譯","b_zh":"翻譯"}}],
+ "quiz":{{"sentence":"只適合其中一個詞的日文句子，空格用＿＿＿","answer":0 代表 {a}、1 代表 {b},"zh":"翻譯","explain":"一句解釋"}}}}"""
+
+
+@app.post("/api/compare")
+async def compare_words(req: Request):
+    check_token(req)
+    b = await req.json()
+    a, c = (b.get("a") or "").strip()[:20], (b.get("b") or "").strip()[:20]
+    if not a or not c:
+        raise HTTPException(400, "需要兩個詞")
+    key = ("cmpw", a, c)
+    if (hit := cache_get(key)) is not None:
+        return hit
+    res = await ask_claude(COMPARE_PROMPT2.format(a=a, b=c), strong=True)
+    for p in res.get("pairs") or []:
+        for k in ("a", "b"):
+            if p.get(k):
+                p[k + "_ruby"] = engine.ruby(p[k])
+    q = res.get("quiz") or {}
+    if q.get("sentence"):
+        q["ruby"] = engine.ruby(q["sentence"])
+    cache_put(key, res)
+    return res
 
 
 # ---------- 書店效應新字池（JMdict × wordfreq 真實詞頻）----------
@@ -972,7 +1014,7 @@ async def review_extra(req: Request):
     check_token(req)
     b = await req.json()
     words = [w for w in (b.get("words") or []) if w.get("lemma")][:20]
-    n_ext, n_dis, n_own = int(b.get("n_ext", 3)), int(b.get("n_dis", 3)), int(b.get("n_own", 0))
+    n_ext, n_dis, n_own, n_cmp = int(b.get("n_ext", 3)), int(b.get("n_dis", 3)), int(b.get("n_own", 0)), int(b.get("n_cmp", 0))
     if not words:
         return {"extend": [], "discover": []}
     wl = "\n".join(f"- {w['lemma']}（{w.get('reading','')}）{w.get('meaning','')[:30]}" for w in words)
@@ -983,11 +1025,11 @@ async def review_extra(req: Request):
     exclude = set((b.get("exclude") or [])[:3000]) | {w["lemma"] for w in words}
     cands = pick_candidates(frontier, exclude, [w["lemma"] for w in words]) if n_dis else []
     cl = "\n".join(f"  {x[0]}｜{x[1]}｜{x[4]}" for x in cands) or "  （無）"
-    key = "rev3:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:{round(frontier, 1)}:" + ",".join(w["lemma"] for w in words)
+    key = "rev3:" + time.strftime("%Y%m%d") + f":{n_ext}:{n_dis}:{n_own}:{n_cmp}:{round(frontier, 1)}:" + ",".join(w["lemma"] for w in words)
     hit = cache_get(key)
     if hit is not None:
         return hit
-    res = await ask_claude(REVIEW_PROMPT.format(level=level_label(frontier), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own, cands=cl))
+    res = await ask_claude(REVIEW_PROMPT.format(level=level_label(frontier), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own, n_cmp=n_cmp, cands=cl))
     cmap = {x[0]: x for x in cands}
     ext = [x for x in (res.get("extend") or []) if isinstance(x.get("options"), list) and len(x["options"]) >= 2
            and isinstance(x.get("answer"), int) and 0 <= x["answer"] < len(x["options"])][:n_ext]
@@ -1017,7 +1059,9 @@ async def review_extra(req: Request):
             x["ex_ruby"] = engine.ruby(x["ex"])
     rb = {w["lemma"]: engine.ruby(w["sentence"]) for w in words[:n_own] if w.get("sentence") and len(w["sentence"]) <= 80 and w["sentence"] != w["lemma"]}
     zp = {w["lemma"]: zipf_of(w["lemma"]) for w in words}
-    out = {"extend": ext, "discover": dis, "own": own, "ruby": rb, "zipf": zp, "level": level_label(frontier)}
+    lem = {w["lemma"] for w in words}
+    cmp_ = [x for x in (res.get("compare") or []) if x.get("a") and x.get("b") and x["b"] not in lem and "＿" in (x.get("sentence") or "") and x.get("answer") in (0, 1)][:n_cmp]
+    out = {"compare": cmp_, "extend": ext, "discover": dis, "own": own, "ruby": rb, "zipf": zp, "level": level_label(frontier)}
     cache_put(key, out)
     return out
 
