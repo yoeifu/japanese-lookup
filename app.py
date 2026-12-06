@@ -114,7 +114,7 @@ WORD_PROMPT = """句子：{sentence}
   "sense_used": "本句用的是 senses 中第幾個（由 1 開始的數字）；都不是就填 0",
   "note": "用法、語感、近義詞分別或常見搭配，繁體中文，一至兩句；沒有就留空字串",
   "phrase": {{"ja": "如果此詞在本句中屬於一個固定說法、慣用句或常見搭配（例如「見分けがつかない」→ 填「見分けがつく」），填該說法的辭書形；否則留空字串", "reading": "該說法的平假名讀音", "zh": "該說法的中文意思"}},
-  "example": {{"ja": "一個自然的日文短例句", "zh": "例句中譯"}},
+  "example": {{"ja": "一個自然的日文短例句，必須真的用到「{lemma}」這個詞（可以是活用形或漢字寫法），不可改用近義詞", "zh": "例句中譯"}},
   "rare": "此詞是否古語、廢語或現代日語幾乎不用的極罕見詞，true 或 false",
   "maybe": "如果「{surface}」很可能是打錯字、漏字或斷詞錯誤（例如勉強用古語才解釋得通），填學習者最可能想查的現代日文詞；否則留空字串。不要用古語強行解釋"
 }}"""
@@ -376,6 +376,30 @@ def _clean(x):
     return (x or "").replace("{", "").replace("}", "")
 
 
+def _ex_uses(ex, lemma, surface, reading=""):
+    """例句是否真的用到這個詞（容許活用形及漢字寫法）。"""
+    forms = {lemma, surface}
+    try:
+        forms |= set(engine.kanji_forms(lemma, reading) or [])
+    except Exception:
+        pass
+    rows = {"う": "わいうえおっ", "く": "かきくけこい", "ぐ": "がぎぐげごい", "す": "さしすせそ", "つ": "たちつてとっ", "ぬ": "なにぬねのん",
+            "ぶ": "ばびぶべぼん", "む": "まみむめもん", "る": "らりるれろっ", "い": "かくけさ"}
+    for f in forms:
+        if not f:
+            continue
+        if f in ex:
+            return True
+        if len(f) >= 2 and f[-1] in rows:
+            st = f[:-1]
+            if len(st) >= 3 or (len(st) == 2 and (f[-1] == "る" or not all("\u3040" <= c <= "\u309f" for c in st))):
+                if st in ex:
+                    return True
+            elif any(st + c in ex for c in rows[f[-1]]):
+                return True
+    return False
+
+
 @app.post("/api/explain")
 async def explain(req: Request):
     check_token(req)
@@ -432,6 +456,14 @@ async def explain(req: Request):
             res = res2
     if not (res.get("context_zh") or res.get("zh") or res.get("senses")):
         raise HTTPException(502, "AI 未能產生解釋，請再試一次")
+    if is_word and kind not in ("grammar", "particle"):
+        ex = (res.get("example") or {}).get("ja") or ""
+        if ex and not _ex_uses(ex, lemma, surface, b.get("reading", "")):
+            try:
+                r2 = await ask_claude(f"只輸出 JSON：{{\"ja\":\"一個自然的日文短例句，必須用到「{lemma}」（可活用或用漢字寫法），意思是：{_clean(res.get('zh') or '')[:40]}\",\"zh\":\"繁體中文書面語翻譯\"}}")
+                res["example"] = r2 if _ex_uses(r2.get("ja") or "", lemma, surface, b.get("reading", "")) else {"ja": "", "zh": ""}
+            except Exception:
+                res["example"] = {"ja": "", "zh": ""}
     if is_word:
         res["source"] = "AI 推斷" if source == "AI" else source
         if b.get("in_dict") is False and not b.get("jm"):

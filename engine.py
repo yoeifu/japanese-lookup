@@ -869,6 +869,11 @@ def _apply_force(fs, force):
 def analyze(text: str, force=None):
     text = text.strip()
     fs = feats(text)
+    # 單獨查一個詞時，句末會被斷錯（例：いまだ → いま＋だ）；在後面加「、」再斷一次，能合成一個詞就採用
+    if 1 < len(fs) <= 3 and len(text) <= 8 and not re.search(r"[。、！？!?\s]", text):
+        f2 = feats(text + "、")
+        if len(f2) == 2 and f2[0]["string"] == text:
+            fs = f2[:1]
     if force:
         _apply_force(fs, force)
 
@@ -1247,6 +1252,13 @@ def build_unit(toks, u, phrase_id, prev=None):
             if n is not None:
                 fa["segments"][0]["n"] = n
                 unit["display_acc"] = n
+    # 多段（例：なされて｜いる）：第一段是動詞て／た形時，用動詞活用規則（なす①→なされて②）
+    if kind == "verb" and la and (fa := unit.get("form_accent")) and len(fa["segments"]) >= 2:
+        k0 = fa["segments"][0]["kana"]
+        if k0.endswith(("て", "で", "た", "だ")):
+            n = _verb_form_acc(lemma, lread, la["entries"][0]["accents"][0]["n"], k0)
+            if n is not None:
+                fa["segments"][0]["n"] = n
     return unit
 
 

@@ -349,6 +349,9 @@ header{position:relative!important;backdrop-filter:none!important;-webkit-backdr
 /* 字卡在分頁掣之上、可關閉 */
 .tabbar{z-index:14!important}
 #sheet{bottom:var(--tabh,92px)!important;max-height:calc(100vh - var(--tabh,92px) - 70px)!important;padding-bottom:18px!important}
+#sheetX{display:none;position:fixed;right:16px;bottom:calc(var(--tabh,92px) + 14px);z-index:61;padding:10px 16px;font-size:14px;color:#3a434b;background:#fbfbf8;border:1px solid #c9cac5;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18),inset 0 1px 0 #fff}
+#sheet.open + #sheetX{display:block}
+#sheetX:active{transform:translateY(1px)}
 #sheet .cardx{position:absolute;top:12px;right:14px;width:30px;height:30px;border-radius:50%;border:0!important;padding:0!important;font-size:14px;color:#55606a;
   background:radial-gradient(circle at 45% 35%,#f6f6f4 0,#e2e3e1 70%,#d3d5d4 100%)!important;box-shadow:0 2px 2px -1px rgba(20,22,24,.5),0 3px 5px rgba(0,0,0,.18),inset 0 1px 1px #fff!important}
 #sheet .lemma{padding-right:40px}
@@ -532,7 +535,7 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 <main id="main"></main>
 <main id="exp" style="display:none"></main>
 <nav class="tabbar"><div class="on" data-tab="read"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.3" y1="15.3" x2="20.5" y2="20.5"/></svg></b>解讀</div><div data-tab="exp"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a1.8 1.8 0 0 1 2.6 0l.8.8a1.8 1.8 0 0 1 0 2.6L8.6 18.8z"/><line x1="13.8" y1="6.8" x2="17.2" y2="10.2"/></svg></b>表達</div><div data-tab="review"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="6.5" width="13" height="14" rx="1.5"/><path d="M7.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v12"/><path d="M8 13.5l2.2 2.2L14 11.5"/></svg></b>溫習</div><div data-tab="saved"><b><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-5-6 5z"/></svg></b>收藏</div></nav>
-<div id="dimbg"></div><div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div id="dimbg"></div><div id="sheet"><div class="grab"></div><div id="sheetBody"></div></div><button id="sheetX" aria-label="關閉詞卡" onclick="event.stopPropagation();closeSheet()">✕ 關閉</button>
 <div id="ovl" class="stackcard"><button class="cardx" id="ovlX" aria-label="關閉">✕</button><div class="chead"><span>句子分析</span></div><div id="struct"></div></div>
 
 <script>
