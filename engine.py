@@ -1114,6 +1114,13 @@ def build_unit(toks, u, phrase_id, prev=None):
     else:
         lemma = head["orig"] if head["orig"] != "*" else head["string"]
         lread = lemma_reading(lemma, head["read"])
+        # 複合動詞（やり＋抜く → やり抜く）：字典有收錄就用整個複合詞作辭書形
+        if kind == "verb" and len(toks) >= 2 and toks[0] is head and toks[1]["pos"] == "動詞" \
+                and toks[1]["pos_group1"] in ("非自立", "接尾") and toks[1]["orig"] not in ("*", "いる", "ある", "おる", "しまう", "くる", "いく", "みる", "おく", "もらう", "くれる", "あげる", "やる", "ちゃう", "じゃう", "てる"):
+            cand = head["string"] + toks[1]["orig"]
+            if ACC.get(cand) or jm_lookup(cand):
+                lemma = cand
+                lread = kata2hira(head["read"]) + lemma_reading(toks[1]["orig"], toks[1]["read"])
     unit["lemma"] = lemma
     unit["lemma_reading"] = lread
 

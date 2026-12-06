@@ -778,12 +778,16 @@ function renderRand(anim){
   const box = $('#rand'); if (!box) return;
   fetchDisc();
   const pool = randPool(); if (!pool.length){ box.innerHTML = ''; return }
-  let cand = pool.length > 1 ? pool.filter(x => x.word !== randLast) : pool;
+  // 最近出現過的字暫時不再抽（最多記住卡池一半，上限 30 張），避免同一張太密
+  const recent = LS.get('jl_rand_recent', []), keep = Math.min(30, Math.floor(pool.length / 2));
+  let cand = pool.filter(x => x.word !== randLast && !recent.slice(0, keep).includes(x.word));
+  if (!cand.length) cand = pool.length > 1 ? pool.filter(x => x.word !== randLast) : pool;
   const nw = cand.filter(x => x.src === 'new'), od = cand.filter(x => x.src !== 'new');
   if (nw.length && od.length) cand = Math.random() < .3 ? nw : od;
   const exc = LS.get('jl_rand_ex', {}), ready = cand.filter(x => x.src === 'new' || exc[x.word]);
-  if (ready.length) cand = ready;
+  if (ready.length >= 4) cand = ready;   // 有足夠已備例句的字才優先，否則照常抽，避免少數字重複出現
   const w = cand[Math.floor(Math.random() * cand.length)]; randLast = w.word;
+  LS.set('jl_rand_recent', [w.word].concat(recent.filter(x => x !== w.word)).slice(0, 30));
   const ex = w.src === 'new' ? (w.ex ? { ex: w.ex, r: w.exr, zh: w.exzh } : null) : exc[w.word];
   const meta = w.src === 'new' ? '新字' + (w.level ? '・' + esc(w.level) : '') : (w.saved ? '已收藏・' : '') + '查過 ' + w.n + ' 次';
   const pitch = w.reading ? (Number.isInteger(w.acc) ? pitchHTML(w.reading, w.acc) : esc(w.reading)) : '';
