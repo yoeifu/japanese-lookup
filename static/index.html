@@ -583,6 +583,10 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .tnew input,.trow input{min-width:0;width:100%;box-sizing:border-box;-webkit-appearance:none;outline:none}
 .tnew input:focus,.trow input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(228,86,30,.12)}
 .askbox{box-sizing:border-box}
+.chead,.chead span{color:#6a6a65!important}
+.tabbar div:not(.on){color:#3a4147!important;font-weight:400!important}
+.iblab,.ibwrap .iblab{color:#3a4147!important}
+.pill{color:#3a3a37!important}
 </style>
 </head>
 <body>
@@ -730,7 +734,7 @@ function showInput(prefill=''){
 // 隨機卡的舊字只用收藏過的字（未有收藏才用查過的字），避免與溫習重疊
 function randOwn(){
   const k = LS.get('jl_known', {}), seen = LS.get('jl_seen', {}), m = new Map();
-  LS.get('jl_words', []).forEach(w => { if (w.lemma && !k[w.lemma] && !m.has(w.lemma)) m.set(w.lemma, { lemma: w.lemma, reading: w.reading, acc: w.acc, meaning: w.meaning || (seen[w.lemma]||{}).meaning, sentence: w.sentence, n: (seen[w.lemma]||{}).n || 1, saved: true }) });
+  LS.get('jl_words', []).forEach(w => { if (w.lemma && !k[w.lemma] && !m.has(w.lemma)) m.set(w.lemma, { lemma: w.lemma, reading: w.reading, acc: /^\d+/.test(String(w.acc)) ? parseInt(w.acc) : ((seen[w.lemma]||{}).acc ?? null), meaning: w.meaning || (seen[w.lemma]||{}).meaning, sentence: w.sentence, n: (seen[w.lemma]||{}).n || 1, saved: true }) });
   return m.size ? [...m.values()] : revPool();
 }
 function randPool(){
