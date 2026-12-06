@@ -250,6 +250,14 @@ def dict_accent(word: str, reading_hira: str | None):
     entries = ACC.get(word)
     if not entries and reading_hira:
         entries = ACC.get(reading_hira)  # 純假名詞
+    if not entries and word and not re.search(r"[一-鿿々]", word):
+        # 假名寫的詞（いまだ）：借用漢字寫法（未だ）的字典重音；各寫法重音一致才採用
+        rd = reading_hira or kata2hira(word)
+        got = []
+        for kf in kanji_forms(word, rd):
+            got += [e for e in ACC.get(kf, []) if e[0] == rd]
+        if got and len({a for _, a in got}) == 1:
+            entries = got[:1]
     if not entries:
         return []
     if reading_hira:
