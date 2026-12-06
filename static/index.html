@@ -571,7 +571,7 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .srcfoot{font-size:11.5px;color:#8a9095;letter-spacing:.1em!important;margin:14px 0 0}
 .svtags{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;align-items:center}.svtags::-webkit-scrollbar{display:none}
 .tchip{flex:none;font:inherit;font-size:12.5px;letter-spacing:.12em;padding:6px 12px;border-radius:999px;border:1px solid #cfcfca;background:#fbfbf8;color:#55606a;box-shadow:0 1px 0 #fff inset}
-.tchip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tchip.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 1px 2px rgba(0,0,0,.15)}
 .tchip.add{color:#7a8186;border-style:dashed}
 .svtags a{flex:none;font-size:12px;color:#7a8186;margin-left:4px}
 .bf{display:flex;justify-content:space-between;align-items:center;gap:8px}.btg{font-size:11px;color:#7a8186;letter-spacing:.08em;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -580,6 +580,9 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .tedit .tchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .tnew{display:flex;gap:8px;margin-bottom:14px}.tnew input,.trow input{flex:1;font:inherit;font-size:15px;padding:9px 12px;border:1px solid #cfcfca;border-radius:10px;background:#fbfbf8;letter-spacing:.06em}
 .trow{display:flex;gap:8px;margin-bottom:8px}.tnew .pill,.trow .pill{flex:none;white-space:nowrap}
+.tnew input,.trow input{min-width:0;width:100%;box-sizing:border-box;-webkit-appearance:none;outline:none}
+.tnew input:focus,.trow input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(228,86,30,.12)}
+.askbox{box-sizing:border-box}
 </style>
 </head>
 <body>
