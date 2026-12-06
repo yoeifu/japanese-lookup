@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+Antique:wght@400;500;700&family=Chocolate+Classical+Sans&family=IBM+Plex+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Noto+Sans+TC:wght@300;400;500&family=IBM+Plex+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -126,7 +126,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:19px;padding:12px;bo
 .list .item{background:var(--card);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer}
 .list .item .s{color:var(--sub);font-size:13px}
 /* 日文用明朝體 */
-.surf,.kana,.lemma,.reading,.pitch,.chain .c,.ja,textarea,.punct,.list .item b,.jaf,.form .jaf{font-family:var(--jfont)!important}
+.jr,.surf,.kana,.lemma,.reading,.pitch,.chain .c,.ja,textarea,.punct,.list .item b,.jaf,.form .jaf{font-family:var(--jfont)!important}
 .lemma{font-weight:700;letter-spacing:.02em}
 .surf{letter-spacing:.03em}
 button{font-family:"Noto Serif TC","Songti TC",serif}
@@ -245,8 +245,12 @@ html{background:#d6d7d8}
 :root{--jfont:"IBM Plex Sans JP","Noto Sans JP","Hiragino Sans",sans-serif}
 
 /* 12-05b */
-:root{--jfont:"Zen Kaku Gothic Antique","IBM Plex Sans JP","Noto Sans JP",sans-serif}
-body,button{font-family:"Helvetica Neue",Helvetica,Arial,"Chocolate Classical Sans","PingFang TC",sans-serif!important}
+:root{--jfont:"Zen Kaku Gothic New","IBM Plex Sans JP","Noto Sans JP",sans-serif}
+body,button{font-family:"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans CJK TC","PingFang TC",sans-serif!important}
+/* 中文：思源黑體細字＋字距 0.16em；日文部分（--jfont）不加字距 */
+body{font-weight:300;letter-spacing:.16em}
+b,strong,h1,h2,h3,.lemma,.rw{font-weight:500}
+.jr,.surf,.kana,.lemma,.reading,.pitch,.chain .c,.ja,textarea,.punct,.list .item b,.jaf,.form .jaf,.rw,.rex,.cmpword,.rvs,.rvopt.ja,input{letter-spacing:normal}
 .tv{padding:4px;border-radius:13px}
 .tv textarea{border-radius:10px!important}
 .tabbar{left:0!important;right:0!important;transform:none!important;width:auto!important;bottom:0!important;border-radius:0!important;
@@ -349,6 +353,12 @@ header{position:relative!important;backdrop-filter:none!important;-webkit-backdr
 /* 字卡在分頁掣之上、可關閉 */
 .tabbar{z-index:14!important}
 #sheet{bottom:var(--tabh,92px)!important;max-height:calc(100vh - var(--tabh,92px) - 70px)!important;padding-bottom:18px!important}
+.askov{position:fixed;inset:0;z-index:80;background:rgba(20,24,28,.28);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .18s}
+.askov.on{opacity:1}
+.askbox{background:#f4f4f1;border-radius:16px;padding:20px 20px 16px;width:min(300px,82vw);box-shadow:0 1px 0 #fff inset,0 12px 32px rgba(0,0,0,.25);transform:scale(.96);transition:transform .18s}
+.askov.on .askbox{transform:none}
+.askmsg{font-size:16px;line-height:1.6;margin-bottom:16px}
+.askbtns{display:flex;gap:10px;justify-content:flex-end}.askbox button.pill.askok{color:#fff!important;background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 1px 2px rgba(0,0,0,.2)!important}
 #sheetX{display:none;position:fixed;right:16px;bottom:calc(var(--tabh,92px) + 14px);z-index:61;padding:10px 16px;font-size:14px;color:#3a434b;background:#fbfbf8;border:1px solid #c9cac5;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18),inset 0 1px 0 #fff}
 #sheet.open + #sheetX{display:block}
 #sheetX:active{transform:translateY(1px)}
@@ -361,11 +371,11 @@ header{position:relative!important;backdrop-filter:none!important;-webkit-backdr
 
 /* ===== 卡片風格 v2（SK4 白卡）===== */
 :root{--card2:#f6f5f0;--cline:#e3e1da}
-body,button,textarea,input,select{font-family:"Chocolate Classical Sans","PingFang TC",sans-serif!important}
+body,button,textarea,input,select{font-family:"Noto Sans TC","Noto Sans CJK TC","PingFang TC",sans-serif!important}
 .incard,.rcard,.rface,.scard .item{background:var(--card2);border-radius:20px;box-shadow:0 1px 0 #fff inset,0 2px 3px rgba(0,0,0,.08),0 12px 26px rgba(0,0,0,.15)}
 .incard{padding:18px 18px 14px;margin-top:6px}
 .incard textarea{width:100%;min-height:130px;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;resize:none;font-family:var(--jfont)!important;font-size:18px;line-height:1.7;color:#1d2328;padding:0!important}
-.incard textarea::placeholder{color:#a9a69e;font-family:"Chocolate Classical Sans",sans-serif}
+.incard textarea::placeholder{color:#a9a69e;font-family:"Noto Sans TC",sans-serif}
 .incnt{text-align:right;font-size:11px;color:#9a9a95;min-height:14px}.incnt.over{color:var(--accent)}
 .incard .ibrow{margin:6px 0 0!important;justify-content:center}
 .chead{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.2em;color:#9a9a95}
@@ -443,7 +453,7 @@ body.svmode header{position:fixed!important;top:0;left:0;right:0;z-index:31}
 .gc b{display:block;font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gc small{display:block;font-size:11px;color:#888;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc.m{grid-column:1/-1;background:transparent;box-shadow:none;padding:6px 2px 0;font-size:11px;color:#888;letter-spacing:.2em;cursor:default}
 .scard .chead{position:relative}
-.scard .kw{position:absolute;left:0;top:-13px;font-size:16px;font-weight:500;letter-spacing:.02em;color:#1d2328;white-space:nowrap;opacity:var(--wv,0)}.scard .kw small{font-family:"Chocolate Classical Sans";font-size:11px;color:#999;margin-left:8px}
+.scard .kw{position:absolute;left:0;top:-13px;font-size:16px;font-weight:500;letter-spacing:.02em;color:#1d2328;white-space:nowrap;opacity:var(--wv,0)}.scard .kw small{font-family:"Noto Sans TC";font-size:11px;color:#999;margin-left:8px}
 .scard .kl,.scard .cfreq{opacity:calc(1 - var(--wv,0))}
 .scard .lv{font-weight:400;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 4px;letter-spacing:0;font-size:10px}
 .scard .sw{display:flex;align-items:baseline;gap:10px;margin-top:10px;flex-wrap:wrap}.scard .sw b{font-size:34px;font-weight:500}.scard.sent .sw b{font-size:19px;line-height:1.5}
@@ -1462,7 +1472,15 @@ function openUnit(li, ui, oo={}){
   body.querySelectorAll('.say').forEach(b => { if (b.classList.contains('mini')) b.innerHTML = ICON.play; b.onclick = ev => { ev.stopPropagation(); if (b.classList.contains('mini')) toggleSpeak(b, b.dataset.say, ''); else speak(b.dataset.say) } });
   sheet.classList.add('open'); if ($('#ovl')) { $('#ovl').classList.remove('open'); dimSync() }
   sheet.scrollTop = 0;
-  $('#bSave').onclick = () => saveWord(u, sentence);
+  $('#bSave').onclick = () => {
+    if (!LS.get('jl_words', []).some(w => w.lemma === u.lemma)) return saveWord(u, sentence);
+    askBox(`不再收藏「<span class="ja">${esc(u.lemma)}</span>」？`, '不再收藏', () => {
+      const ws = LS.get('jl_words', []), del = LS.get('jl_words_deleted', {});
+      ws.filter(w => w.lemma === u.lemma).forEach(w => del[w.lemma + '|' + w.sentence] = Date.now());
+      LS.set('jl_words_deleted', del); LS.set('jl_words', ws.filter(w => w.lemma !== u.lemma)); markDirty();
+      const l = $('#ledCSave'); if (l) l.classList.remove('on'); const lb = $('#lCSave'); if (lb) lb.textContent = '收藏'; toast('已取消收藏');
+    });
+  };
   let repType = '';
   $('#bReport').onclick = () => { $('#repPanel').style.display = 'block'; $('#repNote').focus() };
   $('#repCancel').onclick = () => { $('#repPanel').style.display = 'none' };
@@ -1564,6 +1582,14 @@ let y0 = null;
 // 完整字卡只用「✕」或撳卡外面關閉（不再用向下掃，避免捲動時誤關）
 
 // ---------- 單字簿 ----------
+// 確認框（取代瀏覽器內建 confirm，配合介面風格）
+function askBox(html, okText, onOk){
+  const d = document.createElement('div'); d.className = 'askov';
+  d.innerHTML = `<div class="askbox"><div class="askmsg">${html}</div><div class="askbtns"><button class="pill" data-a="0">取消</button><button class="pill askok" data-a="1">${esc(okText)}</button></div></div>`;
+  document.body.appendChild(d); ['pointerdown','mousedown','touchstart','pointerup','touchend'].forEach(t => d.addEventListener(t, e => e.stopPropagation())); requestAnimationFrame(() => d.classList.add('on'));
+  const close = () => { d.classList.remove('on'); setTimeout(() => d.remove(), 200) };
+  d.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-a]'); if (e.target === d || b){ if (b && b.dataset.a === '1') onOk(); close() } };
+}
 function saveWord(u, sentence){
   const words = LS.get('jl_words', []);
   const acc = u.lemma_accent ? u.lemma_accent.entries[0].accents.map(a=>a.n).join('・') : '';
@@ -2028,6 +2054,30 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const q = params.get('q');
 if (q) run(q); else showInput();
 if (params.get('k')) { const u = new URL(location); u.searchParams.delete('k'); history.replaceState(null,'',u) }
+
+// 中文加了字距；夾在中文裏的日文（假名連同前後漢字）不加字距，否則像拆開的字
+(function(){
+  const RE = /(?:(?<=^|[「『（(\s])[一-鿿々]{1,4})?[ぁ-ヺー][ぁ-ヺー一-鿿々]*/g;
+  const SKIP = 'SCRIPT,STYLE,TEXTAREA,INPUT,RUBY,RT,SVG';
+  function wrap(root){
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+      const p = n.parentElement; if (!p || !/[ぁ-ヺ]/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+      if (p.closest('.jr,.ja,.jaf,.lemma,.reading,.surf,.kana,.pitch,.rw,.rex,.rvs,.cmpword,ruby,svg,textarea,script,style')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT } });
+    const ns = []; while (tw.nextNode()) ns.push(tw.currentNode);
+    ns.forEach(n => {
+      const t = n.nodeValue; RE.lastIndex = 0; if (!RE.test(t)) return; RE.lastIndex = 0;
+      const f = document.createDocumentFragment(); let last = 0, m;
+      while ((m = RE.exec(t))){ if (m.index > last) f.appendChild(document.createTextNode(t.slice(last, m.index)));
+        const sp = document.createElement('span'); sp.className = 'jr'; sp.textContent = m[0]; f.appendChild(sp); last = m.index + m[0].length }
+      if (last < t.length) f.appendChild(document.createTextNode(t.slice(last)));
+      n.parentNode.replaceChild(f, n);
+    });
+  }
+  let pend = false;
+  new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; wrap(document.body) }) }).observe(document.body, { childList: true, subtree: true });
+  wrap(document.body);
+})();
 </script>
 </body>
 </html>
