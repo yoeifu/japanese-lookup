@@ -2189,9 +2189,16 @@ function applyMerged(m){
 }
 async function syncNow(){
   if (!syncOn || !token()) return;
-  try { applyMerged(await api('/api/sync', collectLocal())); svRefresh() } catch(e){ console.log('sync', e.message) }
+  const v0 = dirtyVer;
+  try {
+    const m = await api('/api/sync', collectLocal());
+    // 同步期間（例如伺服器喚醒要等很久）用家又改了東西：不可用舊結果蓋掉，只保留「不再出現」，並稍後再同步
+    if (v0 !== dirtyVer){ const k = LS.get('jl_known', {}); LS.set('jl_known', Object.assign({}, m.known || {}, k)); markDirty(); return }
+    applyMerged(m); svRefresh();
+  } catch(e){ console.log('sync', e.message) }
 }
-function markDirty(){ if (!syncOn) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 3000) }
+let dirtyVer = 0;
+function markDirty(){ dirtyVer++; if (!syncOn) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 3000) }
 (async () => {
   try { syncOn = (await api('/api/sync/status')).enabled } catch(e){}
   if (syncOn) { await syncNow(); if (curTab === 'read' && !current.text && !params.get('q')) showInput() }
