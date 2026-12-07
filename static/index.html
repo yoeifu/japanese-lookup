@@ -894,6 +894,12 @@ async function quickCard(text, lemma){
     const lines = await Promise.all(parts.map(x => api('/api/analyze?text=' + encodeURIComponent(x))));
     let hit = null;
     lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable && (u.lemma === lemma || u.surface === lemma)) hit = [li, ui] }));
+    if (!hit && lemma.length > 1){   // 收藏的是片語（如「現場に居合わせる」）：取其中最後的動詞／形容詞，其次最長的詞
+      let best = null, bs = 0;
+      lines.forEach((ln, li) => ln.units.forEach((u, ui) => { const l = u.lemma || ''; if (!u.clickable || l.length < 2 || !lemma.includes(l)) return;
+        const sc = (/verb|adj/.test(u.kind || '') ? 100 : 0) + l.length + ui / 100; if (sc > bs){ bs = sc; best = [li, ui] } }));
+      if (best) hit = best;
+    }
     if (!hit) lines.forEach((ln, li) => ln.units.forEach((u, ui) => { if (!hit && u.clickable && lemma.length > 1 && ((u.lemma||'').startsWith(lemma) || (u.surface||'').startsWith(lemma))) hit = [li, ui] }));
     if (!hit){   // 例如收藏「気後れ」、句中是「気後れする」：改為只分析詞語本身
       if (text !== lemma) return quickCard(lemma, lemma);
@@ -1628,13 +1634,15 @@ async function loadAI(u, sentence){
     if (r.uses && r.uses.length) h += `<p class="hint" style="margin-top:10px">主要用法</p><ul>${r.uses.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
     if (r.zh && !(r.senses && r.senses.length)) h += `<p class="hint">中文</p><p>${esc(r.zh)}</p>`;
     if (r.note) h += `<p class="hint">用法</p><p>${esc(r.note)}</p>`;
+    // 使用頻率只有 1–2 星的詞：列出較常用（3 星或以上）的近義詞，可直接點入
+    if (u.freq && u.freq.stars <= 2 && r.syn && r.syn.length) h += `<p class="hint" style="margin-top:10px">常用近義詞</p><p>${r.syn.map(x => `<a href="#" class="pairlink jaf syn" data-w="${esc(x)}">${esc(x)}</a>`).join('　')}</p>`;
     if (u.expression && r.phrase && r.phrase.zh){ const z=$('#expzh'); if (z) z.textContent = r.phrase.zh; const b=$('#bExpSave'); if (b) b.dataset.zh = r.phrase.zh; }
     if (!u.expression && r.phrase && r.phrase.ja) h += `<div class="phrasebox"><p class="hint">本句固定說法</p><p><span class="ja" style="font-size:20px">${esc(r.phrase.ja)}</span>${r.phrase.reading?`　<span class="hint">${esc(r.phrase.reading)}</span>`:''}<br>${esc(r.phrase.zh||'')}</p><button class="bSavePhrase" data-ja="${esc(r.phrase.ja)}" data-rd="${esc(r.phrase.reading||'')}" data-zh="${esc(r.phrase.zh||'')}">收藏說法</button></div>`;
     if (r.example && r.example.ja) h += `<p class="hint">例句</p><p><span class="ja">${esc(r.example.ja)}</span><br><span class="ex">${esc(r.example.zh||'')}</span></p>`;
     if (srcFoot) h += `<p class="srcfoot">${srcFoot}</p>`;
     box.innerHTML = h;
     { const mg = $('#maybeGo'); if (mg) mg.onclick = e => { e.preventDefault(); closeSheet(); run(r.maybe) } }
-    box.querySelectorAll('.sugg').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
+    box.querySelectorAll('.sugg,.syn').forEach(a => a.onclick = ev => { ev.preventDefault(); navigate(a.dataset.w) });
   } catch(e){
     box.innerHTML = `<h3>解釋</h3><p class="err">${esc(e.message)}</p>`;
     const b = document.createElement('button'); b.textContent = '再試'; b.onclick = () => { box.innerHTML='<h3>解釋</h3><p class="hint"><span class="spin"></span></p>'; loadAI(u, sentence) };

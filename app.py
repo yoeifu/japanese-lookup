@@ -114,6 +114,7 @@ WORD_PROMPT = """句子：{sentence}
   "senses": ["這個詞本身的主要義項（不限於本句），按常用程度排列，最多 4 個，每個是簡短的繁體中文，例如「東西；物品」「（形式名詞）事情、道理」"],
   "sense_used": "本句用的是 senses 中第幾個（由 1 開始的數字）；都不是就填 0",
   "note": "用法、語感、近義詞分別或常見搭配，繁體中文，一至兩句；沒有就留空字串",
+  "syn": ["最多三個與此詞意思相近、而且在現代日語中更常用的日文詞（辭書形，不可與此詞相同），只在真的能互相替換時才列出；沒有就回傳空陣列"],
   "phrase": {{"ja": "如果此詞在本句中屬於一個固定說法、慣用句或常見搭配（例如「見分けがつかない」→ 填「見分けがつく」），填該說法的辭書形；否則留空字串", "reading": "該說法的平假名讀音", "zh": "該說法的中文意思"}},
   "example": {{"ja": "一個自然的日文短例句，必須真的用到「{lemma}」這個詞（可以是活用形或漢字寫法），不可改用近義詞", "zh": "例句中譯"}},
   "rare": "此詞是否古語、廢語或現代日語幾乎不用的極罕見詞，true 或 false",
@@ -465,6 +466,14 @@ async def explain(req: Request):
                 res["example"] = r2 if _ex_uses(r2.get("ja") or "", lemma, surface, b.get("reading", "")) else {"ja": "", "zh": ""}
             except Exception:
                 res["example"] = {"ja": "", "zh": ""}
+    if is_word:
+        _syn = []
+        for x in (res.get("syn") or []):
+            x = _clean(x) if isinstance(x, str) else ""
+            fi = engine.freq_info(x) if x else None
+            if x and x not in (lemma, surface) and x not in _syn and fi and fi["stars"] >= 3:
+                _syn.append(x)
+        res["syn"] = _syn[:3]
     if is_word:
         res["source"] = "AI 推斷" if source == "AI" else source
         if b.get("in_dict") is False and not b.get("jm"):
