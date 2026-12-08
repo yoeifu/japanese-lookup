@@ -746,9 +746,8 @@ function randPool(){
 let randBusy = false;
 async function fetchDisc(){
   const exc = LS.get('jl_rand_ex', {}), disc = LS.get('jl_rand_disc', { day: '', items: [] });
-  const need = shuffle(randOwn().filter(x => !exc[x.lemma])).slice(0, 6);
-  const readyN = randOwn().filter(x => exc[x.lemma]).length, discN = randDiscPool().length;
-  if (randBusy || !token() || ((readyN >= 4 || !need.length) && discN >= 6)) return;
+  const need = [], discN = randDiscPool().length;   // 例句只在完整卡出現，卡面不再預備舊字例句
+  if (randBusy || !token() || discN >= 6) return;
   // 節流：新字仍夠（≥3）時，每 30 秒最多請求一次，避免不斷呼叫 AI
   if (Date.now() - (window._randLastFetch || 0) < (discN >= 3 ? 30000 : 12000)) return;
   window._randLastFetch = Date.now();
@@ -855,8 +854,6 @@ function renderRand(anim){
   if (!cand.length) cand = pool.length > 1 ? pool.filter(x => x.word !== randLast) : pool;
   const nw = cand.filter(x => x.src === 'new'), od = cand.filter(x => x.src !== 'new');
   if (nw.length && od.length) cand = Math.random() < .7 ? nw : od;   // 七成新字、三成收藏
-  const exc = LS.get('jl_rand_ex', {}), ready = cand.filter(x => x.src === 'new' || exc[x.word]);
-  if (ready.length >= 4) cand = ready;   // 有足夠已備例句的字才優先，否則照常抽，避免少數字重複出現
   const w = cand[Math.floor(Math.random() * cand.length)]; randLast = w.word;
   LS.set('jl_rand_recent', [w.word].concat(recent.filter(x => x !== w.word)).slice(0, 30));
   if (w.src === 'new'){   // 新字看過一次就移出卡池，之後不斷補充新的
@@ -864,12 +861,11 @@ function renderRand(anim){
     const d = LS.get('jl_rand_disc', { items: [] }); d.items = (d.items||[]).filter(x => x.word !== w.word); LS.set('jl_rand_disc', d);
     setTimeout(fetchDisc, 400);
   }
-  const ex = w.src === 'new' ? (w.ex ? { ex: w.ex, r: w.exr, zh: w.exzh } : null) : exc[w.word];
   const meta = w.src === 'new' ? '新字' + (w.level ? '・' + esc(w.level) : '') : (w.saved ? '已收藏・' : '') + '查過 ' + w.n + ' 次';
   const pitch = w.reading ? (Number.isInteger(w.acc) ? pitchHTML(w.reading, w.acc) : esc(w.reading)) : '';
   box.innerHTML = `<div class="flip"><div class="flin">
     <div class="rface"><div class="chead"><span>隨機學習卡</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rq">讀音和意思是？</div><button class="pill" id="rFlip">翻開答案</button></div>
-    <div class="rface rback"><div class="chead"><span>${w.src === 'new' ? '新字' : '單詞'}</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rp ja">${pitch}</div><div class="rm">${esc(w.meaning||'')}</div>${ex ? `<div class="rex ja">${rubyHTML(ex.r, ex.ex)}</div><div class="rexz">${esc(ex.zh||'')}</div>` : ''}${w.why ? `<div class="rwhy">${esc(w.why)}</div>` : ''}<div class="rbtns"><button class="pill" id="rFull">完整卡片</button><button class="pill" id="rHide">不再出現</button><button class="pill rnext" id="rNext">下一張 ›</button></div></div>
+    <div class="rface rback"><div class="chead"><span>${w.src === 'new' ? '新字' : '單詞'}</span><span>${meta}</span></div><div class="rw ja">${esc(w.word)}</div><div class="rp ja">${pitch}</div><div class="rm">${esc(w.meaning||'')}</div>${w.why ? `<div class="rwhy">${esc(w.why)}</div>` : ''}<div class="rbtns"><button class="pill" id="rFull">完整卡片</button><button class="pill" id="rHide">不再出現</button><button class="pill rnext" id="rNext">下一張 ›</button></div></div>
   </div></div>`;
   { const fl = box.querySelector('.flin'), fs = fl.querySelectorAll('.rface'); fl.style.height = Math.max(196, ...[...fs].map(f => f.scrollHeight + 14)) + 'px' }
   const html = box.innerHTML;
