@@ -181,7 +181,7 @@ SENT_PROMPT = """把以下日文翻譯成自然的繁體中文書面語（必須
 {{"translation": "中文翻譯", "note": "一至三句結構或語感重點，繁體中文"}}"""
 
 
-async def _ask_raw(prompt: str, strong: bool = False):
+async def _ask_raw(prompt: str, strong: bool = False, max_tokens: int = 1500):
     if os.environ.get("MOCK_AI"):  # 只供預覽截圖用
         if "其餘每個場合" in prompt:
             return {"items": [
@@ -268,7 +268,7 @@ async def _ask_raw(prompt: str, strong: bool = False):
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
-                json={"model": CLAUDE_MODEL, "max_tokens": 1500, "system": SYSTEM,
+                json={"model": CLAUDE_MODEL, "max_tokens": max(max_tokens, 1500), "system": SYSTEM,
                       "messages": [{"role": "user", "content": prompt}]},
             )
         else:
@@ -281,7 +281,7 @@ async def _ask_raw(prompt: str, strong: bool = False):
             r = await client.post(
                 url,
                 headers={"authorization": f"Bearer {key}", "content-type": "application/json"},
-                json={"model": model, "max_tokens": 6000 if strong else 1500,
+                json={"model": model, "max_tokens": 6000 if strong else max_tokens,
                       "response_format": {"type": "json_object"},
                       "messages": [{"role": "system", "content": SYSTEM},
                                    {"role": "user", "content": prompt}], **extra},
@@ -333,8 +333,8 @@ def _trad(o, key=""):
     return o
 
 
-async def ask_claude(prompt: str, strong: bool = False):
-    return _trad(await _ask_raw(prompt, strong))
+async def ask_claude(prompt: str, strong: bool = False, max_tokens: int = 1500):
+    return _trad(await _ask_raw(prompt, strong, max_tokens))
 
 
 async def wiki_lookup(word: str):
@@ -1075,7 +1075,9 @@ async def review_extra(req: Request):
     hit = cache_get(key)
     if hit is not None:
         return hit
-    res = await ask_claude(REVIEW_PROMPT.format(level=level_label(frontier), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own, n_cmp=n_cmp, cands=cl))
+    res = await ask_claude(REVIEW_PROMPT.format(level=level_label(frontier), words=wl, n_ext=n_ext, n_dis=n_dis, n_own=n_own, n_cmp=n_cmp, cands=cl), max_tokens=5000)
+    if not isinstance(res, dict) or not any(res.get(k) for k in ("extend", "discover", "own", "compare")):
+        raise HTTPException(502, "AI 輸出不完整（可能被截斷），請稍後再試")
     cmap = {x[0]: x for x in cands}
     ext = [x for x in (res.get("extend") or []) if isinstance(x.get("options"), list) and len(x["options"]) >= 2
            and isinstance(x.get("answer"), int) and 0 <= x["answer"] < len(x["options"])][:n_ext]

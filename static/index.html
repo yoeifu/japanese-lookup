@@ -750,7 +750,7 @@ async function fetchDisc(){
   const readyN = randOwn().filter(x => exc[x.lemma]).length, discN = randDiscPool().length;
   if (randBusy || !token() || ((readyN >= 4 || !need.length) && discN >= 6)) return;
   // 節流：新字仍夠（≥3）時，每 30 秒最多請求一次，避免不斷呼叫 AI
-  if (discN >= 3 && Date.now() - (window._randLastFetch || 0) < 30000) return;
+  if (Date.now() - (window._randLastFetch || 0) < (discN >= 3 ? 30000 : 12000)) return;
   window._randLastFetch = Date.now();
   randBusy = true;
   try {
