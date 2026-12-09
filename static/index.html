@@ -2294,7 +2294,7 @@ async function atEnd(review){
     <div class="atpat ro">${atPatH(p)}</div><div class="atscore big"><b>${g.pts}</b> 分</div>
     <div class="arsub" style="text-align:center">${g.got.length ? '你的答案：' + esc(g.got[0].w) + '（' + esc(g.got[0].r) + '）' : '未能作答'}</div>
     <div class="arh3">其實還有</div><div class="arwords">${rv.items.map((x, i) => { const ac = parseInt(x.a); return `<div class="arwi" data-i="${i}"><span class="w ja">${esc(x.w)}</span><span class="r">${Number.isInteger(ac) ? `<span class="n">${ac}</span>` : ''}${esc(x.r)}</span>${mine.has(x.r) ? '<span class="wz" style="color:var(--accent)">你答過 ✓</span>' : `<span class="wz">+${x.pts}</span>`}</div>` }).join('')}</div>
-    <div class="hint" style="margin-top:10px">由長到短列出常用詞，點擊查看詞卡及收藏。</div>
+    <div class="hint" style="margin-top:10px">由短至長列出常用詞（最高分的 30 個），點擊查看詞卡及收藏。</div>
     <div style="text-align:center;margin-top:20px">${ctx.daily ? (nextI >= 0 ? '<button class="pill primary" id="atNext">下一題</button>' : '<button class="pill" id="atMenu">返回</button>') : '<button class="pill primary" id="atAgain">再來一題</button> <button class="pill" id="atMenu">返回</button>'}</div></div>`;
   $('#atBack').onclick = () => showAtama();
   main.querySelectorAll('.arwi').forEach(el => el.onclick = () => { const x = rv.items[+el.dataset.i]; quickCard(x.w, x.w) });

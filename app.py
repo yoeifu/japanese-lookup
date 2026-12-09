@@ -745,12 +745,16 @@ def _at_stars(z):
     zz = math.log10(z * 1e9)
     return 5 if zz >= 5 else 4 if zz >= 4 else 3 if zz >= 3 else 2 if zz >= 2 else 1
 
+_AT_BAD = ("性的", "性欲", "性交", "性器", "性癖", "性行為", "性愛", "性病", "性感", "性風俗", "性犯罪", "性暴力", "性描写", "性教育", "性転換", "精液", "精子", "射精", "勃起", "売春", "買春", "淫", "猥褻", "猥談", "痴漢", "痴女", "強姦", "強制わいせつ", "姦", "レイプ", "エロ", "セックス", "ペニス", "ヴァギナ", "バギナ", "オナニー", "マスターベーション", "ポルノ", "アダルト", "ヌード", "ストリップ", "ソープ", "ラブホ", "ホモ", "レズ", "ゲイ", "ビッチ", "ファック", "フェラ", "コンドーム", "避妊", "風俗", "童貞", "処女", "乳首", "乳房", "陰茎", "陰部", "陰毛", "陰核", "陰嚢", "膣", "肛門", "変態", "ロリコン", "ロリータ", "ペド", "娼婦", "遊女", "不倫", "愛人", "夜這", "輪姦", "屈辱", "陵辱", "獣姦", "近親", "糞", "うんこ", "ウンコ", "ちんこ", "まんこ", "おっぱい", "オッパイ", "チンポ", "チンコ", "マンコ", "せっくす", "えろ", "いんらん")
+def _at_bad(w):
+    return any(b in w for b in _AT_BAD)
+
 def _at_build():
     if _AT["idx"] is not None:
         return
     idx = {}
     for w, lst in engine.ACC.items():
-        if re.search(r"[０-９0-9A-Za-zＡ-Ｚａ-ｚ・＝]", w):
+        if re.search(r"[０-９0-9A-Za-zＡ-Ｚａ-ｚ・＝]", w) or _at_bad(w):
             continue
         for r, a in lst:
             r = _at_hira(r)
@@ -766,7 +770,7 @@ def _at_build():
     except Exception:
         pass
     for w, z in engine._FREQ.items():
-        if z >= 5e-6 and re.fullmatch(r"[ァ-ヶー]{3,9}", w):
+        if z >= 5e-6 and re.fullmatch(r"[ァ-ヶー]{3,9}", w) and not _at_bad(w):
             r = _at_hira(w)
             if re.fullmatch(r"[ぁ-んー]+", r) and r not in idx:
                 idx[r] = [(z, w, None)]
@@ -848,7 +852,9 @@ def atama_reveal(req: Request, f: str, l: str):
     check_token(req)
     ms = [(r, v, n) for r, v, n in _at_matches(f, l) if v["st"] >= 3]
     ms.sort(key=lambda x: (-x[2], -x[1]["st"], x[0]))
-    return {"total": len(ms), "items": [{"r": r, "w": v["w"], "a": v["a"], "st": v["st"], "pts": n} for r, v, n in ms[:16]]}
+    top = ms[:30]
+    top.sort(key=lambda x: (x[2], -x[1]["st"], x[0]))
+    return {"total": len(ms), "items": [{"r": r, "w": v["w"], "a": v["a"], "st": v["st"], "pts": n} for r, v, n in top]}
 
 
 @app.get("/api/sync/status")
