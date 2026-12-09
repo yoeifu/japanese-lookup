@@ -629,7 +629,19 @@ def _split_sents(text):
 def articles_list(req: Request):
     check_token(req)
     return [{"id": a["id"], "title": a["title"], "sub": a.get("sub", ""), "cat": a.get("cat", ""), "mins": a.get("mins", 3),
-             "big": a.get("big", ""), "diff": _build_art(a)["diff"]} for a in _art_raw()]
+             "big": a.get("big", ""), "diff": a.get("diff") or 3} for a in _art_raw()]
+
+def _warm_articles():
+    try:
+        for a in _art_raw():
+            _build_art(a)
+    except Exception:
+        pass
+
+@app.on_event("startup")
+def _art_startup():
+    import threading
+    threading.Thread(target=_warm_articles, daemon=True).start()
 
 @app.get("/api/article/{aid}")
 def article_get(aid: str, req: Request):
@@ -704,7 +716,7 @@ def _build_art(art):
     kan_r = len(re.findall(r"[\u4e00-\u9fff]", plain)) / max(1, len(plain))
     nz = lambda v, lo, hi: min(1, max(0, (v - lo) / (hi - lo)))
     score = .5 * nz(hard_r, .10, .40) + .3 * nz(avg_len, 25, 35) + .2 * nz(kan_r, .30, .40)
-    diff = 1 + round(score * 4)
+    diff = art.get("diff") or (1 + round(score * 4))
     print("ART_DIFF", aid, round(hard_r, 2), round(avg_len, 1), round(kan_r, 2), diff)
     out = {"id": art["id"], "title": art["title"], "sub": art.get("sub", ""), "cat": art.get("cat", ""), "diff": diff, "mins": art.get("mins", 3),
            "big": art.get("big", ""), "paras": paras, "words": words[:10], "src": art.get("src", ""), "src_url": art.get("src_url", "")}
