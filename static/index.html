@@ -606,13 +606,24 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .arback{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;font-size:12.5px;color:#3a4147;cursor:pointer;letter-spacing:.12em}
 .arh1{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:20px;line-height:1.9;text-wrap:pretty;line-break:strict;letter-spacing:.03em;margin:10px 0 6px}
 .arctrl{display:flex;gap:10px;align-items:center;margin:14px 0 6px;flex-wrap:wrap}
-.arseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;box-sizing:border-box;padding:2px 0 0}
+.arrow4{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px;align-items:start}.arrow4 .ibwrap{gap:8px}.arrow4 .ibwrap .ibtn{margin-bottom:4px}.arrow4 .iblab{font-size:12px;letter-spacing:.08em;white-space:nowrap;color:#4a5157}
+.arseg{display:contents}
 .arseg button{font:inherit;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#4a5157;-webkit-tap-highlight-color:transparent;transform:none!important}
 .arseg button .led{pointer-events:none}
 .arseg button i{display:block;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 45% 35%,#f4f4f3 0,#e2e3e2 60%,#d2d3d2 100%);box-shadow:0 3px 2px -1px rgba(20,22,24,.75),0 5px 6px rgba(20,22,24,.35),0 9px 12px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.08);transition:transform .07s,box-shadow .07s,background .07s;margin-bottom:4px}
 .arseg button.on i{background:#fff;transform:translateY(3px);box-shadow:0 1px 1px rgba(20,22,24,.5),0 2px 3px rgba(0,0,0,.2),inset 0 1px 2px rgba(0,0,0,.12)}
 .arseg button span{font-size:12px;letter-spacing:.08em;white-space:nowrap}
 .arseg button.on span{color:#1d2328;font-weight:500}
+.armeter{margin:20px 4px 6px;user-select:none;-webkit-user-select:none;touch-action:none}
+.armeter .mh{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:#6a6a65;letter-spacing:.12em;margin-bottom:12px}.armeter .mh b{font-weight:500;color:#1d2328;letter-spacing:.2em}
+.mtrack{position:relative;height:30px;margin:0 14px}
+.mtrack:before{content:"";position:absolute;left:0;right:0;top:14px;height:1px;background:#cfcfca;box-shadow:0 1px 0 #fff}
+.mleds{display:flex;justify-content:center;gap:8px;margin:0 0 12px}.mleds i{width:8px;height:8px;border-radius:50%;background:#d8d8d3;box-shadow:inset 0 1px 1px rgba(0,0,0,.15)}.mleds i.on{background:#e8733a;box-shadow:0 0 4px rgba(240,122,68,.7)}
+.mhandle{position:absolute;top:2px;width:62px;height:25px;margin-left:-31px;border-radius:13px;background:linear-gradient(180deg,#fff 0,#fafaf9 55%,#f0f0ee 100%);box-shadow:0 7px 12px -2px rgba(20,22,24,.22),0 2px 3px rgba(20,22,24,.16),inset 0 2px 2px #fff,inset 0 -4px 6px rgba(0,0,0,.05);display:flex;align-items:center;justify-content:center;cursor:grab;transition:left .12s}
+.mhandle.drag{transition:none;cursor:grabbing}
+.mhandle:after{content:"";width:34px;height:4px;border-radius:2px;background:#e8733a}
+.mend{display:flex;justify-content:space-between;font-size:10.5px;color:#8a8a85;letter-spacing:.1em;margin:4px 8px 0}
+.gz{font-size:.52em;color:#8a7a70;letter-spacing:0!important;margin:0 .15em 0 .1em;white-space:nowrap}
 .arplay{display:inline-flex;align-items:center;gap:8px}.arplay i{width:6px;height:6px;border-radius:50%;background:#c3c5c7}.arplay.on i{background:var(--accent);box-shadow:0 0 4px #f07a44}
 .arbody{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px;line-height:2.3;letter-spacing:.02em;margin-top:12px}
 .arbody p{margin:0 0 18px}
@@ -2086,12 +2097,38 @@ $('#title').onclick = () => { closeSheet(); if (typeof curTab!=='undefined' && c
 let arAudio = null, arPlaying = false, arIdx = 0, arSents = [], arData = null;
 function arStop(){ arPlaying = false; try { if (arAudio){ arAudio.pause(); arAudio = null } speechSynthesis.cancel() } catch(e){}
   document.querySelectorAll('.ars.cur').forEach(x => x.classList.remove('cur')); const b = $('#arLed'); if (b) b.classList.remove('on') }
+let arD = 3, arGl = {};
 function arToks(toks, mode){
+  const dl = arData ? arData.diff - arD : 0;
   return toks.map(t => {
-    const showF = t.g && (mode === 'all' || (mode === 'smart' && t.h));
+    const showF = t.g && (mode === 'all' || (mode === 'smart' && t.q <= 2 + dl));
     const inner = showF ? rubyHTML(t.g, t.s) : esc(t.s);
-    return t.c ? `<span class="art c${t.h ? ' h' : ''}" data-l="${esc(t.l)}">${inner}</span>` : inner;
+    const gz = (dl >= 1 && t.g && t.q <= 1 + dl && arGl[t.l]) ? `<small class="gz">${esc(arGl[t.l])}</small>` : '';
+    return t.c ? `<span class="art c${t.h ? ' h' : ''}" data-l="${esc(t.l)}">${inner}</span>${gz}` : inner;
   }).join('');
+}
+function arRender(){
+  const a = arData, mode = LS.get('jl_furi', 'smart');
+  $('#arBody').innerHTML = a.paras.map((p, pi) => '<p>' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + '</p>').join('');
+  arSents = [...main.querySelectorAll('.ars')];
+  const dl = a.diff - arD;
+  $('#arMsg').textContent = dl === 0 ? '預設' : dl > 0 ? '已加假名與生字中文' : '已減少假名提示';
+  $('#arHandle').style.left = (arD - 1) * 25 + '%'; arLeds();
+}
+function arLeds(){ document.querySelectorAll('#arLeds i').forEach((x, i) => x.classList.toggle('on', i < arD)) }
+async function arNeedGloss(id){
+  if (arGl.__id === id) return;
+  arGl = { __id: id };
+  try { const r = await api('/api/article/' + encodeURIComponent(id) + '/gloss'); if (arData && arData.id === id){ arGl = { ...r.gl, __id: id }; arRender() } } catch(e){ arGl = { __id: id }; toast('生字中文暫時載入不到') }
+}
+function arMeterInit(id){
+  const tr = $('#arTrack'), h = $('#arHandle');
+  const setD = (d, commit) => { d = Math.max(1, Math.min(5, d)); if (d === arD && !commit) return; arD = d; const m = LS.get('jl_art_d', {}); m[id] = d; LS.set('jl_art_d', m); arRender(); if (arData.diff - d >= 1) arNeedGloss(id) };
+  const pos = e => { const r = tr.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 4) + 1 };
+  let drag = false;
+  tr.onpointerdown = e => { drag = true; h.classList.add('drag'); tr.setPointerCapture(e.pointerId); setD(pos(e)) };
+  tr.onpointermove = e => { if (!drag) return; const r = tr.getBoundingClientRect(); h.style.left = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100 + '%'; setD(pos(e)) };
+  tr.onpointerup = tr.onpointercancel = () => { drag = false; h.classList.remove('drag'); h.style.left = (arD - 1) * 25 + '%' };
 }
 function diffLights(n){ return `<span class="ardiff"><em>難度</em>${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>` }
 async function showArticles(){
@@ -2108,15 +2145,17 @@ async function openArticle(id){
   arStop(); main.innerHTML = '<p class="hint"><span class="spin"></span></p>'; window.scrollTo(0, 0);
   try { arData = await api('/api/article/' + encodeURIComponent(id)) } catch(e){ main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return }
   const a = arData, mode = LS.get('jl_furi', 'smart');
+  arD = (LS.get('jl_art_d', {}))[id] || a.diff; arGl = {};
   const body = a.paras.map((p, pi) => '<p>' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + '</p>').join('');
   main.innerHTML = `<div class="arread"><div class="arback" id="arBack">‹ 文章</div><div class="arhero"><div class="armeta">${diffLights(a.diff)}<span>${a.mins} 分鐘</span></div>
     <h1 class="arh1" id="arTitle">${arToks(a.title_k, mode).replace(/class="art c/g, 'class="art x')}</h1><div class="arsub">${esc(a.sub)}</div></div><div class="arcard" style="cursor:default;display:block;padding:4px 20px 22px">
-    <div class="arctrl" style="flex-direction:column;align-items:stretch;gap:16px"><div class="ibwrap" style="align-self:center"><span class="led" id="arLed"></span><button class="ibtn red" id="arPlay"></button><span class="iblab">朗讀</span></div><span class="arseg" id="arSeg">${[['smart','智能假名'],['all','全部假名'],['off','不顯示']].map(([k, n]) => `<button data-f="${k}" class="${k === mode ? 'on' : ''}"><span class="led${k === mode ? ' on' : ''}"></span><i></i><span>${n}</span></button>`).join('')}</span></div>
+    <div class="arctrl arrow4"><div class="ibwrap"><span class="led" id="arLed"></span><button class="ibtn red" id="arPlay"></button><span class="iblab">朗讀</span></div><span class="arseg" id="arSeg">${[['smart','智能假名'],['all','全部假名'],['off','不顯示']].map(([k, n]) => `<button data-f="${k}" class="${k === mode ? 'on' : ''}"><span class="led${k === mode ? ' on' : ''}"></span><i></i><span>${n}</span></button>`).join('')}</span></div>
+    <div class="armeter" id="arMeter"><div class="mh"><b>難度</b><span id="arMsg"></span></div><div class="mleds" id="arLeds">${[1,2,3,4,5].map(() => "<i></i>").join("")}</div><div class="mtrack" id="arTrack"><div class="mhandle" id="arHandle"></div></div><div class="mend"><span>較易・多提示</span><span>較難・少提示</span></div></div>
     <div class="arbody" id="arBody">${body}</div>
     <div class="arh3">本篇新字</div><div class="arwords" id="arWords">${a.words.slice(0, 8).map((w, i) => `<div class="arwi" data-i="${i}"><span class="w ja">${esc(w.w)}</span><span class="r">${Number.isInteger(w.n) ? `<span class="n">${w.n}</span>` : ''}${esc(w.r)}</span></div>`).join('')}</div>
     <div class="arsrc">${esc(a.src)}</div></div></div></div>`;
   arSents = [...main.querySelectorAll('.ars')];
-  $('#arBack').onclick = showArticles;
+  $('#arBack').onclick = showArticles; arMeterInit(id); arRender(); if (a.diff - arD >= 1) arNeedGloss(id);
   main.querySelectorAll('.arwi').forEach(el => el.onclick = () => { const w = a.words[+el.dataset.i]; quickCard(w.st, w.w) });
   $('#arBody').onclick = e => { const t = e.target.closest('.art.c'); if (!t) return; const s = t.closest('.ars'); quickCard(a.paras[+s.dataset.p][+s.dataset.s].t, t.dataset.l) };
   $('#arSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LS.set('jl_furi', b.dataset.f); const y = window.scrollY; arStop(); openArticle(id).then(() => window.scrollTo(0, y)) };

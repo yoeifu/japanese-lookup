@@ -682,13 +682,13 @@ def _build_art(art):
                 txt = st[s0:e0]
                 if txt != sf:   # 數字或全形／半形不同：顯示原文，不加振り仮名
                     nd = bool(re.search(r"[0-9０-９]", txt))
-                    toks.append({"s": txt, "g": None, "l": "" if nd else u.get("lemma", ""), "c": bool(u.get("clickable")) and not nd, "h": False})
+                    toks.append({"s": txt, "g": None, "l": "" if nd else u.get("lemma", ""), "c": bool(u.get("clickable")) and not nd, "h": False, "q": 5})
                     continue
                 segs = engine.unit_ruby(u)
                 fq = (u.get("freq") or {}).get("stars")
                 has_k = any(r for _, r in segs)
                 hard = bool(has_k and (fq is None or fq <= 2))
-                toks.append({"s": sf, "g": segs if has_k else None, "l": u.get("lemma", ""), "c": bool(u.get("clickable")), "h": hard})
+                toks.append({"s": sf, "g": segs if has_k else None, "l": u.get("lemma", ""), "c": bool(u.get("clickable")), "h": hard, "q": fq or 0})
                 lem = u.get("lemma", "")
                 if hard and u.get("clickable") and lem and u.get("in_dict") and len(lem) >= 2 and lem not in seen and u.get("kind") not in ("particle", "symbol") and "固有" not in (u.get("pos") or "") and "專" not in (u.get("pos") or ""):
                     seen.add(lem)
@@ -710,6 +710,51 @@ def _build_art(art):
            "big": art.get("big", ""), "paras": paras, "words": words[:10], "src": art.get("src", ""), "src_url": art.get("src_url", "")}
     out["title_k"] = [{"s": u.get("surface", ""), "g": (engine.unit_ruby(u) if any(r for _, r in engine.unit_ruby(u)) else None)} for u in engine.analyze(art["title"]).get("units", [])]
     _ART_CACHE[aid] = out
+    return out
+
+
+ART_GLOSS_PROMPT = """以下是日文文章「{title}」裏出現的詞語（格式：詞（讀音））。請為每個詞寫出它在這類文章中的中文意思。
+規則：
+- 繁體中文書面語，不用粵語口語；每個意思不超過八個字。
+- 名詞給常見譯名；動詞用基本形的意思；人名、地名、店名可直接寫中文譯名或原文。
+- 只輸出 JSON：{{"gl": {{"詞": "中文意思", ...}}}}，鍵必須與下列詞完全一致。
+詞語：
+{words}"""
+
+@app.get("/api/article/{aid}/gloss")
+async def article_gloss(aid: str, req: Request):
+    check_token(req)
+    art = next((a for a in _art_raw() if a["id"] == aid), None)
+    if not art:
+        raise HTTPException(404, "找不到這篇文章")
+    key = "artgl2:" + aid
+    hit = cache_get(key)
+    if hit is not None:
+        return hit
+    d = _build_art(art)
+    lem = {}
+    for p in d["paras"]:
+        for s_ in p:
+            for t in s_["k"]:
+                if t["g"] and t["l"] and t["q"] <= 4 and t["l"] not in lem:
+                    lem[t["l"]] = 1
+    rd = {}
+    for p in d["paras"]:
+        for s_ in p:
+            for t in s_["k"]:
+                if t["l"] in lem and t["l"] not in rd and t["g"]:
+                    rd[t["l"]] = "".join((r or b) for b, r in t["g"])
+    words = list(lem)[:120]
+    if os.environ.get("MOCK_AI"):
+        gl = {w: "（示範）" + w[:2] for w in words}
+    else:
+        res = await ask_claude(ART_GLOSS_PROMPT.format(title=art["title"], words="\n".join(f"{w}（{rd.get(w, '')}）" for w in words)), max_tokens=4000)
+        gl = res.get("gl") if isinstance(res, dict) else None
+        if not isinstance(gl, dict) or not gl:
+            raise HTTPException(502, "AI 輸出不完整，請稍後再試")
+        gl = {k: str(v)[:16] for k, v in gl.items() if k in lem and isinstance(v, str)}
+    out = {"gl": gl}
+    cache_put(key, out)
     return out
 
 
