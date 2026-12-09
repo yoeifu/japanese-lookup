@@ -622,6 +622,12 @@ def _art_raw():
         pass
     return sorted(out, key=lambda a: a.get("order", 99))
 
+def _all_wz():
+    m = {}
+    for a in _art_raw():
+        m.update(a.get("wz") or {})
+    return m
+
 def _split_sents(text):
     return [x for x in re.findall(r"[^。！？]+[。！？]?", text) if x.strip()]
 
@@ -702,7 +708,7 @@ def _build_art(art):
                 hard = bool(has_k and (fq is None or fq <= 2))
                 toks.append({"s": sf, "g": segs if has_k else None, "l": u.get("lemma", ""), "c": bool(u.get("clickable")), "h": hard, "q": fq or 0})
                 lem = u.get("lemma", "")
-                if hard and u.get("clickable") and lem and u.get("in_dict") and len(lem) >= 2 and lem not in seen and u.get("kind") not in ("particle", "symbol") and "固有" not in (u.get("pos") or "") and "專" not in (u.get("pos") or ""):
+                if hard and u.get("clickable") and lem and u.get("in_dict") and len(lem) >= 2 and lem not in seen and not re.match(r"^[一二三四五六七八九十百千]", lem) and not lem.endswith("たち") and u.get("kind") not in ("particle", "symbol") and "固有" not in (u.get("pos") or "") and "專" not in (u.get("pos") or ""):
                     seen.add(lem)
                     words.append({"w": lem, "r": u.get("lemma_reading", ""), "n": u.get("display_acc"), "st": st})
             sents.append({"t": st, "k": toks})
@@ -719,7 +725,7 @@ def _build_art(art):
     diff = art.get("diff") or (1 + round(score * 4))
     print("ART_DIFF", aid, round(hard_r, 2), round(avg_len, 1), round(kan_r, 2), diff)
     out = {"id": art["id"], "title": art["title"], "sub": art.get("sub", ""), "cat": art.get("cat", ""), "diff": diff, "mins": art.get("mins", 3),
-           "big": art.get("big", ""), "paras": paras, "zh": art.get("zh") or [], "wz": art.get("wz") or {}, "words": words[:10], "src": art.get("src", ""), "src_url": art.get("src_url", "")}
+           "big": art.get("big", ""), "paras": paras, "zh": art.get("zh") or [], "wz": _all_wz(), "words": words[:10], "src": art.get("src", ""), "src_url": art.get("src_url", "")}
     out["title_k"] = [{"s": u.get("surface", ""), "g": (engine.unit_ruby(u) if any(r for _, r in engine.unit_ruby(u)) else None)} for u in engine.analyze(art["title"]).get("units", [])]
     _ART_CACHE[aid] = out
     return out

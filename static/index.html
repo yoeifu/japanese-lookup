@@ -589,12 +589,12 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .pill{color:#3a3a37!important}
 
 /* ---------- 閱讀頁 ---------- */
-.arlist{display:grid;gap:14px;margin-top:6px}
+.arlist{display:grid;gap:14px;margin-top:6px}.arbar{margin:2px 4px 12px}
 .arcard{display:flex;gap:14px;align-items:center;background:var(--card2,var(--card));border-radius:18px;padding:12px 14px;box-shadow:0 1px 0 #fff inset,0 2px 3px rgba(0,0,0,.08),0 8px 18px rgba(0,0,0,.12);cursor:pointer}
 .arcover{flex:none;width:68px;height:68px;border-radius:14px;position:relative;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(90deg,#d9d6cd 0 1px,transparent 1px 12px),#ebe8e0;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
 .arcover:after{content:"";position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .arcover .big{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:19px;letter-spacing:0;color:#1d2328;line-height:1.15;text-align:center;writing-mode:vertical-rl}
-.arcover .big.l3{font-size:15px}.arcover .big.l1{font-size:26px}
+.arcover .big.l3{font-size:15px}.arcover .big.lw{writing-mode:horizontal-tb;font-size:12.5px;line-height:1.5;word-break:break-all;padding:0 6px}.arcover .big.l1{font-size:26px}
 .arbox{flex:1;min-width:0}
 .armeta{display:flex;align-items:center;gap:10px;font-size:10.5px;color:#6a6a65;letter-spacing:.12em}
 .ardiff{display:inline-flex;align-items:center;gap:3px}.ardiff i{width:7px;height:7px;border-radius:50%;background:#d8d8d3;box-shadow:inset 0 1px 1px rgba(0,0,0,.15)}.ardiff i.on{background:var(--accent);box-shadow:0 0 4px rgba(240,122,68,.7)}.ardiff em{font-style:normal;margin-right:3px}
@@ -606,12 +606,13 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .arback{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;font-size:12.5px;color:#3a4147;cursor:pointer;letter-spacing:.12em}
 .arh1{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:20px;line-height:1.9;text-wrap:pretty;line-break:strict;letter-spacing:.03em;margin:10px 0 6px}
 .arctrl{display:flex;gap:10px;align-items:center;margin:14px 0 6px;flex-wrap:wrap}
-.arrow4{display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;align-items:start}.arzsep{border-left:1px solid #dcdcd7;padding-left:2px}.arrow4 .ibwrap{gap:8px}.arrow4 .ibwrap .ibtn{margin-bottom:4px}.arrow4 .iblab{font-size:12px;letter-spacing:.08em;white-space:nowrap;color:#4a5157}
-.arseg{display:contents}.arzsep{display:flex}.arzsep button{width:100%}
+.arctl{width:264px;display:grid;gap:16px;margin:6px 0 4px}.arrow2{display:grid;grid-template-columns:repeat(3,1fr);align-items:start}.arrow3{display:grid;grid-template-columns:repeat(3,1fr);align-items:start}.arrow3 .arseg,.arrow2 .arseg{display:contents}.arctl .ibwrap{gap:8px}.arctl .ibwrap .ibtn{margin-bottom:4px}.arctl .iblab{font-size:12px;letter-spacing:.08em;white-space:nowrap;color:#4a5157}
+
 .arseg button{font:inherit;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#4a5157;-webkit-tap-highlight-color:transparent;transform:none!important}
 .arseg button .led{pointer-events:none}
 .arseg button i{display:block;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 45% 35%,#f4f4f3 0,#e2e3e2 60%,#d2d3d2 100%);box-shadow:0 3px 2px -1px rgba(20,22,24,.75),0 5px 6px rgba(20,22,24,.35),0 9px 12px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.08);transition:transform .07s,box-shadow .07s,background .07s;margin-bottom:4px}
-.arseg button.on i{background:#fff;transform:translateY(3px);box-shadow:0 1px 1px rgba(20,22,24,.5),0 2px 3px rgba(0,0,0,.2),inset 0 1px 2px rgba(0,0,0,.12)}
+.arrow3 .arseg button i{width:30px;height:30px;margin-bottom:6px;background:radial-gradient(circle at 45% 35%,#d6d9db 0,#c3c7ca 60%,#b3b7bb 100%);box-shadow:0 3px 2px -1px rgba(20,22,24,.7),0 5px 6px rgba(20,22,24,.3),0 8px 10px rgba(0,0,0,.14),inset 0 1px 1px rgba(255,255,255,.55)}
+.arseg button.on i{background:#fff!important;transform:translateY(3px);box-shadow:0 1px 1px rgba(20,22,24,.5),0 2px 3px rgba(0,0,0,.2),inset 0 1px 2px rgba(0,0,0,.12)}
 .arseg button span{font-size:12px;letter-spacing:.08em;white-space:nowrap}
 .arseg button.on span{color:#1d2328;font-weight:500}
 .armeter{margin:20px 4px 6px;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -624,7 +625,9 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .mhandle:after{content:"";width:34px;height:4px;border-radius:2px;background:#e8733a}
 .mend{display:flex;justify-content:space-between;font-size:10.5px;color:#8a8a85;letter-spacing:.1em;margin:4px 8px 0}
 .gz{font-size:.52em;color:#8a7a70;letter-spacing:0!important;margin:0 .15em 0 .1em;white-space:nowrap}
-.arzb{display:inline-block;margin-left:8px;font:500 11px/1 "Zen Kaku Gothic New","Noto Sans TC",sans-serif;letter-spacing:0;color:#8a8a85;border:1px solid #c6c6c1;border-radius:9px;padding:3px 7px;vertical-align:middle;cursor:pointer;background:#faf9f6!important}.arzb.on{color:#fff;background:var(--accent)!important;border-color:var(--accent)}
+.arzb{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-left:8px;vertical-align:middle;cursor:pointer;border-radius:50%;background:radial-gradient(circle at 45% 35%,#fbfbfa,#e4e4e1)!important;box-shadow:0 2px 2px -1px rgba(20,22,24,.5),0 3px 5px rgba(0,0,0,.18),inset 0 1px 1px #fff}
+.arzb:after{content:"";width:6px;height:6px;border-right:1.6px solid #6a6a65;border-bottom:1.6px solid #6a6a65;transform:translateY(-1.5px) rotate(45deg);transition:transform .15s}
+.arzb.on{box-shadow:0 1px 1px rgba(20,22,24,.4),inset 0 1px 2px rgba(0,0,0,.15)}.arzb.on:after{border-color:var(--accent);transform:translateY(1px) rotate(225deg)}
 .arzp{display:none;font-family:"Noto Sans TC",sans-serif;font-size:13.5px;line-height:1.85;color:#5a6066;letter-spacing:.04em!important;margin:2px 0 4px;padding:8px 12px;background:rgba(0,0,0,.035);border-radius:10px}.arzp.on{display:block}
 .arz{transition:background .25s,color .25s;border-radius:3px}.arz.cur{background:rgba(232,80,31,.13);color:#1d2328}
 .arwi .w{white-space:nowrap}.arwi .wz{margin-left:auto;font-family:"Noto Sans TC",sans-serif;font-size:12.5px;color:#5a6066;letter-spacing:.04em;text-align:right}
@@ -2114,7 +2117,7 @@ function arRender(){
   $('#arBody').innerHTML = a.paras.map((p, pi) => {
     const open = all || arOpenP.has(pi);
     const z = hasZ && a.zh[pi] ? `<div class="arzp${open ? ' on' : ''}" data-p="${pi}">${a.zh[pi].map((t, si) => `<span class="arz" data-p="${pi}" data-s="${si}">${esc(t)}</span>`).join('')}</div>` : '';
-    return '<div class="arp">' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + (z ? `<b class="arzb${open ? ' on' : ''}" data-p="${pi}">譯</b>` : '') + z + '</div>';
+    return '<div class="arp">' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + (z ? `<b class="arzb${open ? ' on' : ''}" data-p="${pi}"></b>` : '') + z + '</div>';
   }).join('');
   arSents = [...main.querySelectorAll('.ars')];
   if (arPlaying && arSents[arIdx]){ arSents[arIdx].classList.add('cur'); arZcur(arIdx) }
@@ -2129,9 +2132,17 @@ async function showArticles(){
   arStop(); arReader = false; onListPage = false; closeSheet();
   main.innerHTML = '<p class="hint"><span class="spin"></span></p>';
   try {
-    const list = await api('/api/articles'); const read = LS.get('jl_art_read', {});
-    main.innerHTML = '<div class="arlist">' + list.map(a => `<div class="arcard" data-id="${esc(a.id)}"><div class="arcover"><div class="big l${Math.min(3, [...a.big].length)}">${esc(a.big)}</div></div>
+    const list0 = await api('/api/articles'); const read = LS.get('jl_art_read', {}), srt = LS.get('jl_ar_sort', 'unread');
+    const SN = { easy: '最易', hard: '最難', unread: '未讀', read: '已讀' };
+    const list = list0.map((a, i) => ({ ...a, _i: i })).sort((x, y) =>
+      srt === 'hard' ? (y.diff - x.diff || x._i - y._i)
+      : srt === 'unread' ? (!!read[x.id] - !!read[y.id] || x.diff - y.diff || x._i - y._i)
+      : srt === 'read' ? (!!read[y.id] - !!read[x.id] || (read[y.id] || 0) - (read[x.id] || 0) || x.diff - y.diff || x._i - y._i)
+      : (x.diff - y.diff || x._i - y._i));
+    main.innerHTML = `<div class="svbar arbar"><label>排序：<select id="arSort">${Object.entries(SN).map(([k, n]) => `<option value="${k}"${srt === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span>${list.length} 篇</span></div>`
+      + '<div class="arlist">' + list.map(a => `<div class="arcard" data-id="${esc(a.id)}"><div class="arcover"><div class="big ${[...a.big].length > 4 ? 'lw' : 'l' + Math.min(3, [...a.big].length)}">${esc(a.big)}</div></div>
       <div class="arbox"><div class="armeta">${diffLights(a.diff)}<span>${a.mins} 分鐘${read[a.id] ? '・已讀' : ''}</span></div><div class="artitle">${esc(a.title)}</div><div class="arsub">${esc(a.sub)}</div></div></div>`).join('') + '</div>';
+    $('#arSort').onchange = e => { LS.set('jl_ar_sort', e.target.value); showArticles() };
     main.querySelectorAll('.arcard').forEach(c => c.onclick = () => openArticle(c.dataset.id));
   } catch(e){ main.innerHTML = `<p class="err">${esc(e.message)}</p>` }
 }
@@ -2141,8 +2152,9 @@ async function openArticle(id){
   const a = arData, mode = LS.get('jl_furi', 'smart'), zon = LS.get('jl_art_zh', false); arOpenP = new Set(); arReader = true;
   main.innerHTML = `<div class="arread"><div class="arback" id="arBack">‹ 文章</div><div class="arhero"><div class="armeta">${diffLights(a.diff)}<span>${a.mins} 分鐘</span></div>
     <h1 class="arh1" id="arTitle">${arToks(a.title_k, mode).replace(/class="art c/g, 'class="art x')}</h1><div class="arsub">${esc(a.sub)}</div></div><div class="arcard" style="cursor:default;display:block;padding:4px 20px 22px">
-    <div class="arctrl arrow4"><div class="ibwrap"><span class="led" id="arLed"></span><button class="ibtn red" id="arPlay"></button><span class="iblab">朗讀</span></div><span class="arseg" id="arSeg">${[['smart','智能假名'],['all','全部假名'],['off','不顯示']].map(([k, n]) => `<button data-f="${k}" class="${k === mode ? 'on' : ''}"><span class="led${k === mode ? ' on' : ''}"></span><i></i><span>${n}</span></button>`).join('')}</span>
-      <span class="arseg arzsep" id="arZ"><button class="${zon ? 'on' : ''}"><span class="led${zon ? ' on' : ''}"></span><i></i><span>中文對照</span></button></span></div>
+    <div class="arctl"><div class="arrow2"><div class="ibwrap"><span class="led" id="arLed"></span><button class="ibtn red" id="arPlay"></button><span class="iblab">朗讀</span></div>
+      <span class="arseg" id="arZ"><button class="${zon ? 'on' : ''}"><span class="led${zon ? ' on' : ''}"></span><i></i><span>中文翻譯</span></button></span></div>
+      <div class="arrow3"><span class="arseg" id="arSeg">${[['smart','智能假名'],['all','全部假名'],['off','不顯示']].map(([k, n]) => `<button data-f="${k}" class="${k === mode ? 'on' : ''}"><span class="led${k === mode ? ' on' : ''}"></span><i></i><span>${n}</span></button>`).join('')}</span></div></div>
     <div class="arbody" id="arBody"></div>
     <div class="arh3">本篇新字</div><div class="arwords" id="arWords">${a.words.slice(0, 8).map((w, i) => `<div class="arwi" data-i="${i}"><span class="w ja">${esc(w.w)}</span><span class="r">${Number.isInteger(w.n) ? `<span class="n">${w.n}</span>` : ''}${esc(w.r)}</span>${a.wz && a.wz[w.w] ? `<span class="wz">${esc(a.wz[w.w])}</span>` : ''}</div>`).join('')}</div>
     <div class="arsrc">${esc(a.src)}</div></div></div></div>`;

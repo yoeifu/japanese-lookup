@@ -1,6 +1,6 @@
 {
  "id": "sento",
- "order": 3,
+ "order": 4,
  "big": "銭湯",
  "cat": "暮らし",
  "mins": 3,
@@ -15,7 +15,7 @@
  "src_url": "https://ja.wikipedia.org/wiki/銭湯",
  "src": "出處：日文 Wikipedia「銭湯」（CC BY-SA 4.0），依其內容以日語改寫。",
  "sub": "澡堂的富士山壁畫，全國只剩三位畫師（2018 年 7 月時）",
- "diff": 2,
+ "diff": 3,
  "zh": [
   [
    "走進澡堂的浴室，正面牆上是一幅巨大的富士山。",

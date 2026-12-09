@@ -1,6 +1,6 @@
 {
  "id": "ekiben",
- "order": 1,
+ "order": 3,
  "big": "駅弁",
  "cat": "飲食・旅",
  "mins": 3,
@@ -15,7 +15,7 @@
  "src_url": "https://ja.wikipedia.org/wiki/駅弁",
  "src": "出處：日文 Wikipedia「駅弁」（CC BY-SA 4.0），依其內容以日語改寫。",
  "sub": "最初的車站便當，只有兩個飯糰加醃蘿蔔",
- "diff": 2,
+ "diff": 3,
  "zh": [
   [
    "說到旅行的樂趣，就是車窗外的風景，以及膝上的車站便當。",
