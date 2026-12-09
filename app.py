@@ -608,6 +608,111 @@ def _merge(a: dict, b: dict) -> dict:
     return out
 
 
+# ---------- 閱讀頁（文章）----------
+ART_DIR = os.path.join(os.path.dirname(__file__), "data", "articles")
+_ART_CACHE = {}
+
+def _art_raw():
+    out = []
+    try:
+        for fn in os.listdir(ART_DIR):
+            if fn.endswith(".json"):
+                out.append(json.load(open(os.path.join(ART_DIR, fn), encoding="utf-8")))
+    except Exception:
+        pass
+    return sorted(out, key=lambda a: a.get("order", 99))
+
+def _split_sents(text):
+    return [x for x in re.findall(r"[^。！？]+[。！？]?", text) if x.strip()]
+
+@app.get("/api/articles")
+def articles_list(req: Request):
+    check_token(req)
+    return [{"id": a["id"], "title": a["title"], "sub": a.get("sub", ""), "cat": a.get("cat", ""), "mins": a.get("mins", 3),
+             "big": a.get("big", ""), "diff": _build_art(a)["diff"]} for a in _art_raw()]
+
+@app.get("/api/article/{aid}")
+def article_get(aid: str, req: Request):
+    check_token(req)
+    art = next((a for a in _art_raw() if a["id"] == aid), None)
+    if not art:
+        raise HTTPException(404, "找不到這篇文章")
+    return _build_art(art)
+
+def _build_art(art):
+    aid = art["id"]
+    if aid in _ART_CACHE:
+        return _ART_CACHE[aid]
+    paras, words, seen = [], [], set()
+    for ptxt in art["paras"]:
+        sents = []
+        for st in _split_sents(ptxt):
+            toks = []
+            units = engine.analyze(st).get("units", [])
+            # 引擎會把阿拉伯數字轉成漢數字，這裏逐字對回原文，令顯示的文字與原文一致
+            A = "".join(u.get("surface", "") for u in units)
+            os_, oe_ = [0] * len(A), [0] * len(A)
+            i = a = 0
+            NUMK = "〇一二三四五六七八九十百千"
+            while a < len(A):
+                if i < len(st) and re.match(r"[0-9０-９]", st[i]):
+                    j = i
+                    while j < len(st) and re.match(r"[0-9０-９,，]", st[j]):
+                        j += 1
+                    a2 = a
+                    while a2 < len(A) and A[a2] in NUMK:
+                        a2 += 1
+                    if a2 == a:
+                        a2 = a + 1
+                    for k in range(a, a2):
+                        os_[k], oe_[k] = i, j
+                    i, a = j, a2
+                else:
+                    os_[a], oe_[a] = i, i + 1
+                    i += 1; a += 1
+            pos, prev_end = 0, 0
+            for u in units:
+                sf = u.get("surface", "")
+                if not sf:
+                    continue
+                s0 = max(os_[pos], prev_end); e0 = oe_[pos + len(sf) - 1]; pos += len(sf)
+                if e0 <= s0:
+                    continue
+                prev_end = e0
+                txt = st[s0:e0]
+                if txt != sf:   # 數字或全形／半形不同：顯示原文，不加振り仮名
+                    nd = bool(re.search(r"[0-9０-９]", txt))
+                    toks.append({"s": txt, "g": None, "l": "" if nd else u.get("lemma", ""), "c": bool(u.get("clickable")) and not nd, "h": False})
+                    continue
+                segs = engine.unit_ruby(u)
+                fq = (u.get("freq") or {}).get("stars")
+                has_k = any(r for _, r in segs)
+                hard = bool(has_k and (fq is None or fq <= 2))
+                toks.append({"s": sf, "g": segs if has_k else None, "l": u.get("lemma", ""), "c": bool(u.get("clickable")), "h": hard})
+                lem = u.get("lemma", "")
+                if hard and u.get("clickable") and lem and u.get("in_dict") and len(lem) >= 2 and lem not in seen and u.get("kind") not in ("particle", "symbol") and "固有" not in (u.get("pos") or "") and "專" not in (u.get("pos") or ""):
+                    seen.add(lem)
+                    words.append({"w": lem, "r": u.get("lemma_reading", ""), "n": u.get("display_acc"), "st": st})
+            sents.append({"t": st, "k": toks})
+        paras.append(sents)
+    # 難度（1–5）：按內容計算 —— 生僻詞比例、平均句長、漢字密度
+    kt = [t for p in paras for s_ in p for t in s_["k"] if t["g"]]
+    hard_r = sum(1 for t in kt if t["h"]) / max(1, len(kt))
+    plain = "".join(s_["t"] for p in paras for s_ in p)
+    n_s = sum(len(p) for p in paras)
+    avg_len = len(plain) / max(1, n_s)
+    kan_r = len(re.findall(r"[\u4e00-\u9fff]", plain)) / max(1, len(plain))
+    nz = lambda v, lo, hi: min(1, max(0, (v - lo) / (hi - lo)))
+    score = .5 * nz(hard_r, .10, .40) + .3 * nz(avg_len, 25, 35) + .2 * nz(kan_r, .30, .40)
+    diff = 1 + round(score * 4)
+    print("ART_DIFF", aid, round(hard_r, 2), round(avg_len, 1), round(kan_r, 2), diff)
+    out = {"id": art["id"], "title": art["title"], "sub": art.get("sub", ""), "cat": art.get("cat", ""), "diff": diff, "mins": art.get("mins", 3),
+           "big": art.get("big", ""), "paras": paras, "words": words[:10], "src": art.get("src", ""), "src_url": art.get("src_url", "")}
+    out["title_k"] = [{"s": u.get("surface", ""), "g": (engine.unit_ruby(u) if any(r for _, r in engine.unit_ruby(u)) else None)} for u in engine.analyze(art["title"]).get("units", [])]
+    _ART_CACHE[aid] = out
+    return out
+
+
 @app.get("/api/sync/status")
 def sync_status():
     return {"enabled": bool(UPSTASH_URL and UPSTASH_TOKEN)}

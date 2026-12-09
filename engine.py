@@ -1306,6 +1306,28 @@ def _split(s, p):
     while a < len(s) and a < len(p) and s[a] == p[a] and not _KANJI.match(s[a]): a += 1
     while b < len(s) - a and b < len(p) - a and s[-1 - b] == p[-1 - b] and not _KANJI.match(s[-1 - b]): b += 1
     return a, b
+def unit_ruby(u):
+    """單一詞單位嘅振り仮名分段：[[字, 讀音或空字串], ...]"""
+    s = u.get("surface", "")
+    if not _KANJI.search(s):
+        return [[s, ""]]
+    lem, lr = u.get("lemma", ""), kata2hira(u.get("lemma_reading") or "")
+    seg = None
+    if lem and lr:
+        a, b = _split(lem, lr)
+        core, core_r, pre = lem[a:len(lem) - b], lr[a:len(lr) - b], lem[:a]
+        if core and s.startswith(pre + core):
+            seg = [[pre, ""], [core, core_r], [s[len(pre + core):], ""]]
+    if not seg:
+        p = kata2hira(u.get("pron") or "")
+        if not p or "ー" in p:
+            seg = [[s, ""]]
+        else:
+            a, b = _split(s, p)
+            seg = [[s[:a], ""], [s[a:len(s) - b], p[a:len(p) - b]], [s[len(s) - b:], ""]]
+    return [x for x in seg if x[0]]
+
+
 def ruby(text: str):
     """振り仮名：回傳 [[字, 讀音或空字串], ...]，只為含漢字的部分加讀音。"""
     out = []
@@ -1314,22 +1336,5 @@ def ruby(text: str):
     except Exception:
         return [[text, ""]]
     for u in r.get("units", []):
-        s = u.get("surface", "")
-        if not _KANJI.search(s):
-            out.append([s, ""]); continue
-        lem, lr = u.get("lemma", ""), kata2hira(u.get("lemma_reading") or "")
-        seg = None
-        if lem and lr:
-            a, b = _split(lem, lr)
-            core, core_r, pre = lem[a:len(lem) - b], lr[a:len(lr) - b], lem[:a]
-            if core and s.startswith(pre + core):
-                seg = [[pre, ""], [core, core_r], [s[len(pre + core):], ""]]
-        if not seg:
-            p = kata2hira(u.get("pron") or "")
-            if not p or "ー" in p:
-                seg = [[s, ""]]
-            else:
-                a, b = _split(s, p)
-                seg = [[s[:a], ""], [s[a:len(s) - b], p[a:len(p) - b]], [s[len(s) - b:], ""]]
-        out += [x for x in seg if x[0]]
+        out += unit_ruby(u)
     return out
