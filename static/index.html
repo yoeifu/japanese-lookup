@@ -606,8 +606,8 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .arback{display:inline-flex;align-items:center;gap:6px;margin:2px 0 10px;font-size:12.5px;color:#3a4147;cursor:pointer;letter-spacing:.12em}
 .arh1{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:20px;line-height:1.9;text-wrap:pretty;line-break:strict;letter-spacing:.03em;margin:10px 0 6px}
 .arctrl{display:flex;gap:10px;align-items:center;margin:14px 0 6px;flex-wrap:wrap}
-.arrow4{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px;align-items:start}.arrow4 .ibwrap{gap:8px}.arrow4 .ibwrap .ibtn{margin-bottom:4px}.arrow4 .iblab{font-size:12px;letter-spacing:.08em;white-space:nowrap;color:#4a5157}
-.arseg{display:contents}
+.arrow4{display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;align-items:start}.arzsep{border-left:1px solid #dcdcd7;padding-left:2px}.arrow4 .ibwrap{gap:8px}.arrow4 .ibwrap .ibtn{margin-bottom:4px}.arrow4 .iblab{font-size:12px;letter-spacing:.08em;white-space:nowrap;color:#4a5157}
+.arseg{display:contents}.arzsep{display:flex}.arzsep button{width:100%}
 .arseg button{font:inherit;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#4a5157;-webkit-tap-highlight-color:transparent;transform:none!important}
 .arseg button .led{pointer-events:none}
 .arseg button i{display:block;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 45% 35%,#f4f4f3 0,#e2e3e2 60%,#d2d3d2 100%);box-shadow:0 3px 2px -1px rgba(20,22,24,.75),0 5px 6px rgba(20,22,24,.35),0 9px 12px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -2px 3px rgba(0,0,0,.08);transition:transform .07s,box-shadow .07s,background .07s;margin-bottom:4px}
@@ -624,9 +624,13 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .mhandle:after{content:"";width:34px;height:4px;border-radius:2px;background:#e8733a}
 .mend{display:flex;justify-content:space-between;font-size:10.5px;color:#8a8a85;letter-spacing:.1em;margin:4px 8px 0}
 .gz{font-size:.52em;color:#8a7a70;letter-spacing:0!important;margin:0 .15em 0 .1em;white-space:nowrap}
+.arzb{display:inline-block;margin-left:8px;font:500 11px/1 "Zen Kaku Gothic New","Noto Sans TC",sans-serif;letter-spacing:0;color:#8a8a85;border:1px solid #c6c6c1;border-radius:9px;padding:3px 7px;vertical-align:middle;cursor:pointer;background:#faf9f6!important}.arzb.on{color:#fff;background:var(--accent)!important;border-color:var(--accent)}
+.arzp{display:none;font-family:"Noto Sans TC",sans-serif;font-size:13.5px;line-height:1.85;color:#5a6066;letter-spacing:.04em!important;margin:2px 0 4px;padding:8px 12px;background:rgba(0,0,0,.035);border-radius:10px}.arzp.on{display:block}
+.arz{transition:background .25s,color .25s;border-radius:3px}.arz.cur{background:rgba(232,80,31,.13);color:#1d2328}
+.arwi .w{white-space:nowrap}.arwi .wz{margin-left:auto;font-family:"Noto Sans TC",sans-serif;font-size:12.5px;color:#5a6066;letter-spacing:.04em;text-align:right}
 .arplay{display:inline-flex;align-items:center;gap:8px}.arplay i{width:6px;height:6px;border-radius:50%;background:#c3c5c7}.arplay.on i{background:var(--accent);box-shadow:0 0 4px #f07a44}
 .arbody{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px;line-height:2.3;letter-spacing:.02em;margin-top:12px}
-.arbody p{margin:0 0 18px}
+.arbody p,.arbody .arp{margin:0 0 18px}
 .arbody,.arbody *,.arh1,.arh1 *{letter-spacing:.02em!important}.arbody ruby,.arh1 ruby{ruby-align:center}.arbody rt,.arh1 rt{font-size:9.5px;color:#6a6a65;letter-spacing:0!important}
 .ars{border-radius:4px;transition:background .25s}.ars.cur{background:rgba(232,80,31,.13)}
 .art.c{cursor:pointer}.art.h{border-bottom:1.5px solid rgba(232,80,31,.5)}
@@ -2096,43 +2100,33 @@ $('#title').onclick = () => { closeSheet(); if (typeof curTab!=='undefined' && c
 // ---------- 閱讀頁 ----------
 let arAudio = null, arPlaying = false, arIdx = 0, arSents = [], arData = null;
 function arStop(){ arPlaying = false; try { if (arAudio){ arAudio.pause(); arAudio = null } speechSynthesis.cancel() } catch(e){}
-  document.querySelectorAll('.ars.cur').forEach(x => x.classList.remove('cur')); const b = $('#arLed'); if (b) b.classList.remove('on') }
-let arD = 3, arGl = {};
+  document.querySelectorAll('.ars.cur,.arz.cur').forEach(x => x.classList.remove('cur')); const b = $('#arLed'); if (b) b.classList.remove('on') }
+let arOpenP = new Set(), arReader = false;
 function arToks(toks, mode){
-  const dl = arData ? arData.diff - arD : 0;
   return toks.map(t => {
-    const showF = t.g && (mode === 'all' || (mode === 'smart' && t.q <= 2 + dl));
+    const showF = t.g && (mode === 'all' || (mode === 'smart' && t.h));
     const inner = showF ? rubyHTML(t.g, t.s) : esc(t.s);
-    const gz = (dl >= 1 && t.g && t.q <= 1 + dl && arGl[t.l]) ? `<small class="gz">${esc(arGl[t.l])}</small>` : '';
-    return t.c ? `<span class="art c${t.h ? ' h' : ''}" data-l="${esc(t.l)}">${inner}</span>${gz}` : inner;
+    return t.c ? `<span class="art c${t.h ? ' h' : ''}" data-l="${esc(t.l)}">${inner}</span>` : inner;
   }).join('');
 }
 function arRender(){
-  const a = arData, mode = LS.get('jl_furi', 'smart');
-  $('#arBody').innerHTML = a.paras.map((p, pi) => '<p>' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + '</p>').join('');
+  const a = arData, mode = LS.get('jl_furi', 'smart'), all = LS.get('jl_art_zh', false), hasZ = a.zh && a.zh.length;
+  $('#arBody').innerHTML = a.paras.map((p, pi) => {
+    const open = all || arOpenP.has(pi);
+    const z = hasZ && a.zh[pi] ? `<div class="arzp${open ? ' on' : ''}" data-p="${pi}">${a.zh[pi].map((t, si) => `<span class="arz" data-p="${pi}" data-s="${si}">${esc(t)}</span>`).join('')}</div>` : '';
+    return '<div class="arp">' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + (z ? `<b class="arzb${open ? ' on' : ''}" data-p="${pi}">譯</b>` : '') + z + '</div>';
+  }).join('');
   arSents = [...main.querySelectorAll('.ars')];
-  const dl = a.diff - arD;
-  $('#arMsg').textContent = dl === 0 ? '預設' : dl > 0 ? '已加假名與生字中文' : '已減少假名提示';
-  $('#arHandle').style.left = (arD - 1) * 25 + '%'; arLeds();
+  if (arPlaying && arSents[arIdx]){ arSents[arIdx].classList.add('cur'); arZcur(arIdx) }
 }
-function arLeds(){ document.querySelectorAll('#arLeds i').forEach((x, i) => x.classList.toggle('on', i < arD)) }
-async function arNeedGloss(id){
-  if (arGl.__id === id) return;
-  arGl = { __id: id };
-  try { const r = await api('/api/article/' + encodeURIComponent(id) + '/gloss'); if (arData && arData.id === id){ arGl = { ...r.gl, __id: id }; arRender() } } catch(e){ arGl = { __id: id }; toast('生字中文暫時載入不到') }
-}
-function arMeterInit(id){
-  const tr = $('#arTrack'), h = $('#arHandle');
-  const setD = (d, commit) => { d = Math.max(1, Math.min(5, d)); if (d === arD && !commit) return; arD = d; const m = LS.get('jl_art_d', {}); m[id] = d; LS.set('jl_art_d', m); arRender(); if (arData.diff - d >= 1) arNeedGloss(id) };
-  const pos = e => { const r = tr.getBoundingClientRect(); return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 4) + 1 };
-  let drag = false;
-  tr.onpointerdown = e => { drag = true; h.classList.add('drag'); tr.setPointerCapture(e.pointerId); setD(pos(e)) };
-  tr.onpointermove = e => { if (!drag) return; const r = tr.getBoundingClientRect(); h.style.left = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100 + '%'; setD(pos(e)) };
-  tr.onpointerup = tr.onpointercancel = () => { drag = false; h.classList.remove('drag'); h.style.left = (arD - 1) * 25 + '%' };
+function arZcur(i){
+  main.querySelectorAll('.arz.cur').forEach(x => x.classList.remove('cur'));
+  const el = arSents[i]; if (!el) return;
+  const z = main.querySelector(`.arz[data-p="${el.dataset.p}"][data-s="${el.dataset.s}"]`); if (z) z.classList.add('cur');
 }
 function diffLights(n){ return `<span class="ardiff"><em>難度</em>${[1,2,3,4,5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>` }
 async function showArticles(){
-  arStop(); onListPage = false; closeSheet();
+  arStop(); arReader = false; onListPage = false; closeSheet();
   main.innerHTML = '<p class="hint"><span class="spin"></span></p>';
   try {
     const list = await api('/api/articles'); const read = LS.get('jl_art_read', {});
@@ -2142,29 +2136,39 @@ async function showArticles(){
   } catch(e){ main.innerHTML = `<p class="err">${esc(e.message)}</p>` }
 }
 async function openArticle(id){
-  arStop(); main.innerHTML = '<p class="hint"><span class="spin"></span></p>'; window.scrollTo(0, 0);
+  arStop(); arReader = false; main.innerHTML = '<p class="hint"><span class="spin"></span></p>'; window.scrollTo(0, 0);
   try { arData = await api('/api/article/' + encodeURIComponent(id)) } catch(e){ main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return }
-  const a = arData, mode = LS.get('jl_furi', 'smart');
-  arD = (LS.get('jl_art_d', {}))[id] || a.diff; arGl = {};
-  const body = a.paras.map((p, pi) => '<p>' + p.map((s, si) => `<span class="ars" data-p="${pi}" data-s="${si}">${arToks(s.k, mode)}</span>`).join('') + '</p>').join('');
+  const a = arData, mode = LS.get('jl_furi', 'smart'), zon = LS.get('jl_art_zh', false); arOpenP = new Set(); arReader = true;
   main.innerHTML = `<div class="arread"><div class="arback" id="arBack">‹ 文章</div><div class="arhero"><div class="armeta">${diffLights(a.diff)}<span>${a.mins} 分鐘</span></div>
     <h1 class="arh1" id="arTitle">${arToks(a.title_k, mode).replace(/class="art c/g, 'class="art x')}</h1><div class="arsub">${esc(a.sub)}</div></div><div class="arcard" style="cursor:default;display:block;padding:4px 20px 22px">
-    <div class="arctrl arrow4"><div class="ibwrap"><span class="led" id="arLed"></span><button class="ibtn red" id="arPlay"></button><span class="iblab">朗讀</span></div><span class="arseg" id="arSeg">${[['smart','智能假名'],['all','全部假名'],['off','不顯示']].map(([k, n]) => `<button data-f="${k}" class="${k === mode ? 'on' : ''}"><span class="led${k === mode ? ' on' : ''}"></span><i></i><span>${n}</span></button>`).join('')}</span></div>
-    <div class="armeter" id="arMeter"><div class="mh"><b>難度</b><span id="arMsg"></span></div><div class="mleds" id="arLeds">${[1,2,3,4,5].map(() => "<i></i>").join("")}</div><div class="mtrack" id="arTrack"><div class="mhandle" id="arHandle"></div></div><div class="mend"><span>較易・多提示</span><span>較難・少提示</span></div></div>
-    <div class="arbody" id="arBody">${body}</div>
-    <div class="arh3">本篇新字</div><div class="arwords" id="arWords">${a.words.slice(0, 8).map((w, i) => `<div class="arwi" data-i="${i}"><span class="w ja">${esc(w.w)}</span><span class="r">${Number.isInteger(w.n) ? `<span class="n">${w.n}</span>` : ''}${esc(w.r)}</span></div>`).join('')}</div>
+    <div class="arctrl arrow4"><div class="ibwrap"><span class="led" id="arLed"></span><button class="ibtn red" id="arPlay"></button><span class="iblab">朗讀</span></div><span class="arseg" id="arSeg">${[['smart','智能假名'],['all','全部假名'],['off','不顯示']].map(([k, n]) => `<button data-f="${k}" class="${k === mode ? 'on' : ''}"><span class="led${k === mode ? ' on' : ''}"></span><i></i><span>${n}</span></button>`).join('')}</span>
+      <span class="arseg arzsep" id="arZ"><button class="${zon ? 'on' : ''}"><span class="led${zon ? ' on' : ''}"></span><i></i><span>中文對照</span></button></span></div>
+    <div class="arbody" id="arBody"></div>
+    <div class="arh3">本篇新字</div><div class="arwords" id="arWords">${a.words.slice(0, 8).map((w, i) => `<div class="arwi" data-i="${i}"><span class="w ja">${esc(w.w)}</span><span class="r">${Number.isInteger(w.n) ? `<span class="n">${w.n}</span>` : ''}${esc(w.r)}</span>${a.wz && a.wz[w.w] ? `<span class="wz">${esc(a.wz[w.w])}</span>` : ''}</div>`).join('')}</div>
     <div class="arsrc">${esc(a.src)}</div></div></div></div>`;
-  arSents = [...main.querySelectorAll('.ars')];
-  $('#arBack').onclick = showArticles; arMeterInit(id); arRender(); if (a.diff - arD >= 1) arNeedGloss(id);
+  arRender();
+  $('#arBack').onclick = showArticles;
   main.querySelectorAll('.arwi').forEach(el => el.onclick = () => { const w = a.words[+el.dataset.i]; quickCard(w.st, w.w) });
-  $('#arBody').onclick = e => { const t = e.target.closest('.art.c'); if (!t) return; const s = t.closest('.ars'); quickCard(a.paras[+s.dataset.p][+s.dataset.s].t, t.dataset.l) };
-  $('#arSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; LS.set('jl_furi', b.dataset.f); const y = window.scrollY; arStop(); openArticle(id).then(() => window.scrollTo(0, y)) };
+  $('#arBody').onclick = e => {
+    const zb = e.target.closest('.arzb'); if (zb){ const p = +zb.dataset.p; arOpenP.has(p) ? arOpenP.delete(p) : arOpenP.add(p); const on = arOpenP.has(p) || LS.get('jl_art_zh', false); zb.classList.toggle('on', on); main.querySelector(`.arzp[data-p="${p}"]`).classList.toggle('on', on); return }
+    const t = e.target.closest('.art.c'); if (!t) return; const s = t.closest('.ars'); quickCard(a.paras[+s.dataset.p][+s.dataset.s].t, t.dataset.l) };
+  $('#arSeg').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; LS.set('jl_furi', b.dataset.f);
+    document.querySelectorAll('#arSeg button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.querySelector('.led').classList.toggle('on', on) });
+    const t = $('#arTitle'); if (t) t.innerHTML = arToks(a.title_k, b.dataset.f).replace(/class="art c/g, 'class="art x'); arRender() };
+  $('#arZ').onclick = e => { const b = e.target.closest('button'); if (!b) return; const on = !LS.get('jl_art_zh', false); LS.set('jl_art_zh', on); b.classList.toggle('on', on); b.querySelector('.led').classList.toggle('on', on); arRender() };
   $('#arPlay').onclick = () => { if (arPlaying) return arStop(); arPlaying = true; $('#arLed').classList.add('on'); arSpeak(0) };
   const rd = LS.get('jl_art_read', {}); rd[id] = Date.now(); LS.set('jl_art_read', rd);
 }
+(function(){
+  let x0 = 0, y0 = 0, ok = false;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; ok = arReader && curTab === 'article' && !e.target.closest('#sheet') && (x0 > innerWidth * .5 || x0 < 30) }, { passive: true });
+  document.addEventListener('touchend', e => { if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) * .5 && ((x0 > innerWidth * .5 && dx < 0) || (x0 < 30 && dx > 0))) showArticles() }, { passive: true });
+})();
 function arSpeak(i){
   if (!arPlaying || i >= arSents.length){ arStop(); return }
-  arIdx = i; arSents.forEach(x => x.classList.remove('cur')); const el = arSents[i]; el.classList.add('cur');
+  arIdx = i; arSents.forEach(x => x.classList.remove('cur')); const el = arSents[i]; el.classList.add('cur'); arZcur(i);
   const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 140) window.scrollTo({ top: window.scrollY + r.top - innerHeight / 3, behavior: 'smooth' });
   const txt = arData.paras[+el.dataset.p][+el.dataset.s].t, next = () => arSpeak(i + 1);
   const fallback = () => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'ja-JP'; u.rate = .95; u.onend = next; u.onerror = arStop; speechSynthesis.speak(u) } catch(e){ arStop() } };
