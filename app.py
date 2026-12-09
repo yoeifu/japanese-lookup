@@ -746,6 +746,7 @@ def _at_stars(z):
     return 5 if zz >= 5 else 4 if zz >= 4 else 3 if zz >= 3 else 2 if zz >= 2 else 1
 
 _AT_BAD = ("性的", "性欲", "性交", "性器", "性癖", "性行為", "性愛", "性病", "性感", "性風俗", "性犯罪", "性暴力", "性描写", "性教育", "性転換", "精液", "精子", "射精", "勃起", "売春", "買春", "淫", "猥褻", "猥談", "痴漢", "痴女", "強姦", "強制わいせつ", "姦", "レイプ", "エロ", "セックス", "ペニス", "ヴァギナ", "バギナ", "オナニー", "マスターベーション", "ポルノ", "アダルト", "ヌード", "ストリップ", "ソープ", "ラブホ", "ホモ", "レズ", "ゲイ", "ビッチ", "ファック", "フェラ", "コンドーム", "避妊", "風俗", "童貞", "処女", "乳首", "乳房", "陰茎", "陰部", "陰毛", "陰核", "陰嚢", "膣", "肛門", "変態", "ロリコン", "ロリータ", "ペド", "娼婦", "遊女", "不倫", "愛人", "夜這", "輪姦", "屈辱", "陵辱", "獣姦", "近親", "糞", "うんこ", "ウンコ", "ちんこ", "まんこ", "おっぱい", "オッパイ", "チンポ", "チンコ", "マンコ", "せっくす", "えろ", "いんらん")
+_AT_BADG = re.compile(r"\b(sex|sexual|sexually|penis|vagina|genital|erotic|prostitut|rape|obscene|vulgar|porn|semen|nipple|masturbat|fetish|lewd|copulat|intercourse|brothel|incest|pedophil)", re.I)
 def _at_bad(w):
     return any(b in w for b in _AT_BAD)
 
@@ -760,13 +761,36 @@ def _at_build():
             r = _at_hira(r)
             if not re.fullmatch(r"[ぁ-んー]+", r):
                 continue
-            idx.setdefault(r, []).append((engine._f(w), w, a))
+            idx.setdefault(r, []).append((max(engine._f(w), engine._f(r)), w, a))
     # 補充：地名（都道府縣等）及常用外來語
     try:
         for w, r in json.load(open(os.path.join(os.path.dirname(__file__), "data", "atama_places.json"), encoding="utf-8")):
             if w == r:
                 w = "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in w)
             idx.setdefault(r, []).append((1e-5, w, None))
+    except Exception:
+        pass
+    # 補充：JMdict 詞條（辭書形、含平假名書寫的常用詞，如おもてなし、つまらない）
+    try:
+        if engine._jm_ready():
+            import sqlite3
+            con = sqlite3.connect(f"file:{engine._JM_PATH}?mode=ro", uri=True)
+            forms = {}
+            for i, f in con.execute("select id, f from f"):
+                forms.setdefault(i, []).append(f)
+            for i, r, g in con.execute("select id, r, g from e"):
+                r = _at_hira(r)
+                if not re.fullmatch(r"[ぁ-んー]{3,10}", r) or r in idx:
+                    continue
+                fl = forms.get(i, [])
+                if any(_at_bad(x) for x in fl) or _AT_BADG.search(g or ""):
+                    continue
+                zs = [(engine._f(x), x) for x in fl + [r]]
+                z, w = max(zs)
+                if z <= 0:
+                    continue
+                idx[r] = [(z, w, None)]
+            con.close()
     except Exception:
         pass
     for w, z in engine._FREQ.items():
@@ -856,6 +880,46 @@ def atama_reveal(req: Request, f: str, l: str):
     top.sort(key=lambda x: (x[2], -x[1]["st"], x[0]))
     return {"total": len(ms), "items": [{"r": r, "w": v["w"], "a": v["a"], "st": v["st"], "pts": n} for r, v, n in top]}
 
+
+
+ZHS_PROMPT = """學生輸入了中文詞語或意思：「{q}」（可能是粵語、繁體或簡體中文）。
+請列出最貼切的日文對應詞，最多 5 個，按貼切程度和常用程度排序；必須是現代日語中自然、常用的詞（辭書形），不要硬譯、不要中文式漢字詞（除非日語真的這樣用）。
+只輸出 JSON：{{"items":[{{"ja":"日文詞（優先用日本人常用寫法）","reading":"平假名讀音","zh":"簡短中文意思或用法差異（繁體中文書面語）"}}]}}"""
+
+def _zh_known(q):
+    if q in engine.ACC:
+        return True
+    try:
+        if engine._jm_ready():
+            import sqlite3
+            con = sqlite3.connect(f"file:{engine._JM_PATH}?mode=ro", uri=True)
+            hit = con.execute("select 1 from f where f=? limit 1", (q,)).fetchone()
+            con.close()
+            return bool(hit)
+    except Exception:
+        pass
+    return False
+
+@app.get("/api/zhsearch")
+async def zhsearch(req: Request, q: str):
+    check_token(req)
+    q = q.strip()[:20]
+    if not q or re.search(r"[ぁ-んァ-ヶー]", q) or not re.search(r"[一-鿿]", q):
+        return {"normal": True}
+    if _zh_known(q):
+        return {"normal": True}
+    key = "zhs:" + q
+    if (hit := cache_get(key)) is not None:
+        return hit
+    if os.environ.get("MOCK_AI"):
+        res = {"items": [{"ja": "美味しい", "reading": "おいしい", "zh": "好吃；美味"}]}
+    else:
+        res = await ask_claude(ZHS_PROMPT.format(q=q))
+    items = [x for x in (res.get("items") or []) if isinstance(x, dict) and x.get("ja")][:5]
+    out = {"items": items}
+    if items:
+        cache_put(key, out)
+    return out
 
 @app.get("/api/sync/status")
 def sync_status():

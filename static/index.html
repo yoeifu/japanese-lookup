@@ -779,8 +779,8 @@ function showInput(prefill=''){
       <div class="ibwrap"><button class="ibtn" id="bPaste" aria-label="貼上"></button><span class="iblab">貼上</span></div>
       <div class="ibwrap"><button class="ibtn red" id="bGo" aria-label="解讀"></button><span class="iblab">輸入</span></div>
     </div></div>
-    <div id="atHome" style="margin-top:14px">${atHomeCard()}</div>
     <div id="rand"></div>
+    <div id="atHome" style="margin-top:14px">${atHomeCard()}</div>
     <div class="list" id="hist"></div>`;
   $('#atCard').onclick = showAtama;
   const updCnt = () => { const n = $('#ta').value.trim().length, c = $('#incnt'); c.textContent = n ? n + '／' + MAXLEN : ''; c.classList.toggle('over', n > MAXLEN); if (n > MAXLEN) c.textContent += '・將按句子分段解讀' };
@@ -1048,6 +1048,17 @@ async function showCompare(a, b, overlay=false){
     host.querySelector('#cmpAns').innerHTML = `<div class="rvans">${ok ? '✓ 正確' : '✗ 正確答案是「<span class="ja">' + esc([a, b][q.answer]) + '</span>」'}<br><span class="sub">${esc(q.explain||'')}</span></div>`;
   });
 }
+
+function showZhResult(q, items){
+  closeSheet(); window.scrollTo(0, 0);
+  main.innerHTML = `<div class="arread"><div class="arback" id="zhBack">‹ 返回</div>
+    <div class="arsub" style="margin-top:8px">「${esc(q)}」不是日文詞，以下是日文對應：</div>
+    <div class="arwords" style="margin-top:10px">${items.length ? items.map((x, i) => `<div class="arwi zhi" data-i="${i}"><span class="w ja">${esc(x.ja)}</span><span class="r">${esc(x.reading || '')}</span><span class="wz">${esc(x.zh || '')}</span></div>`).join('') : '<p class="hint">找不到合適的日文詞。</p>'}</div>
+    <div class="hint" style="margin-top:10px">點擊詞語查看詞卡及重音。若想直接當日文查，<a href="#" id="zhRaw" style="color:var(--accent);text-decoration:none">按此</a>。</div></div>`;
+  $('#zhBack').onclick = () => showInput(q);
+  $('#zhRaw').onclick = e => { e.preventDefault(); run(q, { noZh: true }) };
+  main.querySelectorAll('.zhi').forEach(el => el.onclick = () => { const x = items[+el.dataset.i]; run(x.ja, { noZh: true }) });
+}
 async function run(text, opts={}){
   onListPage = false;
   text = (text||'').trim();
@@ -1055,6 +1066,9 @@ async function run(text, opts={}){
   const cm = !opts.seg && cmpSplit(text);
   if (cm){ showCompare(cm[0], cm[1]); return }
   if (!opts.seg){ SEG = null; if (text.length > MAXLEN){ const parts = splitLong(text); if (parts.length > 1){ SEG = { parts, i: 0 }; toast('內容較長，已分成 ' + parts.length + ' 段'); text = parts[0] } } }
+  if (!opts.seg && !opts.noZh && text.length <= 12 && !/[\nぁ-んァ-ヶー\s]/.test(text) && /[一-鿿]/.test(text) && token()){
+    try { const z = await api('/api/zhsearch?q=' + encodeURIComponent(text)); if (!z.normal){ return showZhResult(text, z.items || []) } } catch(e){}
+  }
   closeSheet();
   main.innerHTML = '<p class="hint"><span class="spin"></span> 分析中</p>';
   const url = new URL(location); url.searchParams.set('q', text); url.searchParams.delete('k');
