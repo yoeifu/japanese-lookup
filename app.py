@@ -1,3 +1,4 @@
+import math
 import hashlib
 """日語查字工具伺服器（Hugging Face Space / 任何 Docker 主機）。"""
 import json
@@ -729,6 +730,125 @@ def _build_art(art):
     out["title_k"] = [{"s": u.get("surface", ""), "g": (engine.unit_ruby(u) if any(r for _, r in engine.unit_ruby(u)) else None)} for u in engine.analyze(art["title"]).get("units", [])]
     _ART_CACHE[aid] = out
     return out
+
+
+# ---------- 頭尾遊戲（あたまおしり）----------
+import random as _rnd
+_AT = {"idx": None, "pats": None}
+
+def _at_hira(s):
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in s)
+
+def _at_stars(z):
+    if not z:
+        return 0
+    zz = math.log10(z * 1e9)
+    return 5 if zz >= 5 else 4 if zz >= 4 else 3 if zz >= 3 else 2 if zz >= 2 else 1
+
+def _at_build():
+    if _AT["idx"] is not None:
+        return
+    idx = {}
+    for w, lst in engine.ACC.items():
+        if re.search(r"[０-９0-9A-Za-zＡ-Ｚａ-ｚ・＝]", w):
+            continue
+        for r, a in lst:
+            r = _at_hira(r)
+            if not re.fullmatch(r"[ぁ-んー]+", r):
+                continue
+            idx.setdefault(r, []).append((engine._f(w), w, a))
+    # 補充：地名（都道府縣等）及常用外來語
+    try:
+        for w, r in json.load(open(os.path.join(os.path.dirname(__file__), "data", "atama_places.json"), encoding="utf-8")):
+            if w == r:
+                w = "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in w)
+            idx.setdefault(r, []).append((1e-5, w, None))
+    except Exception:
+        pass
+    for w, z in engine._FREQ.items():
+        if z >= 5e-6 and re.fullmatch(r"[ァ-ヶー]{3,9}", w):
+            r = _at_hira(w)
+            if re.fullmatch(r"[ぁ-んー]+", r) and r not in idx:
+                idx[r] = [(z, w, None)]
+    out = {}
+    for r, l in idx.items():
+        l.sort(key=lambda x: -x[0])
+        out[r] = {"st": _at_stars(l[0][0]), "w": l[0][1], "a": l[0][2], "alts": [x[1] for x in l[1:3]]}
+    pats = {}
+    for r, v in out.items():
+        m = engine.morae(r)
+        if 3 <= len(m) <= 10 and v["st"] >= 2:
+            if m[0] in "んーっ" or m[-1] in "ーっ":
+                continue
+            p = pats.setdefault((m[0], m[-1]), [0, 0])
+            p[0] += 1
+            if v["st"] >= 3:
+                p[1] += 1
+    _AT["idx"], _AT["pats"] = out, pats
+
+def _at_pool(tier):
+    _at_build()
+    c = []
+    for (f, l), (cnt, common) in sorted(_AT["pats"].items()):
+        if tier == 1 and common >= 25:
+            c.append((f, l, cnt))
+        elif tier == 2 and 10 <= common <= 20:
+            c.append((f, l, cnt))
+        elif tier == 3 and 3 <= common <= 6 and cnt >= 6:
+            c.append((f, l, cnt))
+    return c
+
+def _at_pick(seed, tier):
+    pool = _at_pool(tier)
+    f, l, cnt = _rnd.Random(seed).choice(pool)
+    return {"f": f, "l": l, "cnt": cnt, "tier": tier}
+
+def _at_matches(f, l):
+    _at_build()
+    out = []
+    for r, v in _AT["idx"].items():
+        m = engine.morae(r)
+        if len(m) >= 3 and m[0] == f and m[-1] == l:
+            out.append((r, v, len(m) - 2))
+    return out
+
+@app.get("/api/atama/daily")
+def atama_daily(req: Request, d: str = ""):
+    check_token(req)
+    d = d if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d or "") else time.strftime("%Y-%m-%d")
+    return {"date": d, "puzzles": [_at_pick("atama:" + d + ":" + str(t), t) for t in (1, 2, 3)]}
+
+@app.get("/api/atama/practice")
+def atama_practice(req: Request, tier: int = 1):
+    check_token(req)
+    tier = tier if tier in (1, 2, 3) else 1
+    return _at_pick("p:" + str(_rnd.random()), tier)
+
+@app.get("/api/atama/check")
+def atama_check(req: Request, f: str, l: str, t: str):
+    check_token(req)
+    t = _at_hira(t.strip())
+    if not re.fullmatch(r"[ぁ-んー]+", t):
+        return {"ok": False, "why": "請用假名輸入"}
+    _at_build()
+    full = f + t + l
+    v = _AT["idx"].get(full)
+    if not v and t.startswith(f) and t.endswith(l):
+        full = t
+        v = _AT["idx"].get(full)
+    if not v or v["st"] < 1:
+        return {"ok": False, "why": "字典找不到這個詞（變形、人名不計）"}
+    m = engine.morae(full)
+    if len(m) < 3 or m[0] != f or m[-1] != l:
+        return {"ok": False, "why": "頭尾不符"}
+    return {"ok": True, "r": full, "w": v["w"], "a": v["a"], "st": v["st"], "pts": len(m) - 2}
+
+@app.get("/api/atama/reveal")
+def atama_reveal(req: Request, f: str, l: str):
+    check_token(req)
+    ms = [(r, v, n) for r, v, n in _at_matches(f, l) if v["st"] >= 3]
+    ms.sort(key=lambda x: (-x[2], -x[1]["st"], x[0]))
+    return {"total": len(ms), "items": [{"r": r, "w": v["w"], "a": v["a"], "st": v["st"], "pts": n} for r, v, n in ms[:16]]}
 
 
 @app.get("/api/sync/status")

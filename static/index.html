@@ -631,6 +631,23 @@ ruby rt{font-size:.5em;color:#7c8287;letter-spacing:0}
 .arzp{display:none;font-family:"Noto Sans TC",sans-serif;font-size:13.5px;line-height:1.85;color:#5a6066;letter-spacing:.04em!important;margin:2px 0 4px;padding:8px 12px;background:rgba(0,0,0,.035);border-radius:10px}.arzp.on{display:block}
 .arz{transition:background .25s,color .25s;border-radius:3px}.arz.cur{background:rgba(232,80,31,.13);color:#1d2328}
 .arwi .w{white-space:nowrap}.arwi .wz{margin-left:auto;font-family:"Noto Sans TC",sans-serif;font-size:12.5px;color:#5a6066;letter-spacing:.04em;text-align:right}
+ .atcard2{flex-direction:column;align-items:stretch;gap:10px;padding:16px 18px 14px}
+.atcard2 .armeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6a6a65;letter-spacing:.08em}.atti{font-size:13px;color:#1d2328;font-weight:500}.atti small{margin-left:6px;font-size:11px;color:#6a6a65;font-weight:400}.atst{margin-left:8px}
+.atex{display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:12px 0 2px}.atrule{text-align:center;font-size:12px;color:#6a6a65;letter-spacing:.1em}
+.atf{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:44px;line-height:1;color:#1d2328}.atex .atb{display:block;width:96px;height:0;border-bottom:2px solid #1d2328;margin-bottom:6px}
+.atlist{display:grid;gap:10px;margin:14px 0 6px}.atrules{margin-top:10px}.atrules p{margin:0 0 6px;font-size:13px;line-height:1.7;color:#4a4f52;letter-spacing:.04em}
+.atrow{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--card2,var(--card));box-shadow:0 1px 0 #fff inset,0 2px 3px rgba(0,0,0,.08),0 8px 18px rgba(0,0,0,.1);opacity:.55}
+.atrow.nx,.atrow.dn{opacity:1;cursor:pointer}.atn{font-size:11px;color:#6a6a65;letter-spacing:.1em;width:1.6em}.atp{flex:1;display:flex;align-items:flex-end;gap:6px}.atp .atf{font-size:24px}.atp .atb{width:30px;border-bottom:1.5px solid #1d2328;margin-bottom:3px}.atq{font-size:13px;color:#8a8a85;letter-spacing:.08em}.ats{font-size:12px;color:#6a6a65;letter-spacing:.1em}.atrow.nx .ats{color:var(--accent)}
+.atpat{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:30px 0 6px}.atpat .atb{display:block;width:120px;border-bottom:2px solid #1d2328;margin-bottom:8px}
+.atmid{width:150px!important;min-width:0;border:0!important;border-bottom:2px solid #1d2328!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;padding:0 2px 4px!important;font-size:34px!important;text-align:center;outline:none;font-family:"Zen Kaku Gothic New",sans-serif;color:#1d2328;transition:color .15s,border-color .15s}
+.atmid.chk{color:#8a8a85}.atmid.ok{color:var(--accent);border-bottom-color:var(--accent)!important}.atmid.no{color:#9a9a95;border-bottom-color:#b5b5b0!important;text-decoration:line-through;animation:atshake .35s}
+@keyframes atshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.attime{height:5px;border-radius:3px;background:#dcdcd7;margin:16px 0;overflow:hidden}.attime i{display:block;height:100%;width:100%;background:var(--accent);transition:width .2s linear}
+.atxs{display:grid;gap:6px;margin:2px 0 8px}.atxs span{font-size:13px;color:#4a4f52;letter-spacing:.04em}.atxs b{display:inline-block;margin-right:10px;font-size:16px;font-weight:500}.atxs u{display:inline-block;width:18px;border-bottom:1.5px solid #1d2328;margin:0 2px}
+.atmsg{min-height:22px;margin:12px 2px 0;font-size:13px;color:#6a6a65;letter-spacing:.1em;text-align:center}.atscore{text-align:center;font-size:12px;color:#6a6a65;margin-top:4px}.atscore b{font-size:30px;color:#1d2328;font-weight:500}.atscore.big b{font-size:48px}
+.atgot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.atg{padding:6px 12px;border-radius:12px;background:rgba(0,0,0,.05);font-family:"Zen Kaku Gothic New",sans-serif;font-size:16px;animation:atpop .3s}.atg small{margin-left:6px;font-size:11px;color:#6a6a65}.atg em{font-style:normal;margin-left:6px;font-size:11px;color:var(--accent)}
+@keyframes atpop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}#atFin:disabled{opacity:.4}
+.atdone{text-align:center;margin:18px 0 6px;font-size:15px;letter-spacing:.1em}.atdone small{display:block;margin-top:6px;font-size:12px;color:#6a6a65}.atprac{display:flex;gap:10px}
 .arplay{display:inline-flex;align-items:center;gap:8px}.arplay i{width:6px;height:6px;border-radius:50%;background:#c3c5c7}.arplay.on i{background:var(--accent);box-shadow:0 0 4px #f07a44}
 .arbody{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px;line-height:2.3;letter-spacing:.02em;margin-top:12px}
 .arbody p,.arbody .arp{margin:0 0 18px}
@@ -762,8 +779,10 @@ function showInput(prefill=''){
       <div class="ibwrap"><button class="ibtn" id="bPaste" aria-label="貼上"></button><span class="iblab">貼上</span></div>
       <div class="ibwrap"><button class="ibtn red" id="bGo" aria-label="解讀"></button><span class="iblab">輸入</span></div>
     </div></div>
+    <div id="atHome" style="margin-top:14px">${atHomeCard()}</div>
     <div id="rand"></div>
     <div class="list" id="hist"></div>`;
+  $('#atCard').onclick = showAtama;
   const updCnt = () => { const n = $('#ta').value.trim().length, c = $('#incnt'); c.textContent = n ? n + '／' + MAXLEN : ''; c.classList.toggle('over', n > MAXLEN); if (n > MAXLEN) c.textContent += '・將按句子分段解讀' };
   $('#ta').addEventListener('input', updCnt); updCnt();
   renderRand();
@@ -2189,10 +2208,104 @@ function arSpeak(i){
   arAudio.onended = next; arAudio.onerror = fallback; arAudio.play().catch(fallback);
 }
 
+// ---------- 頭尾遊戲（あたまおしり）----------
+const AT_SEC = 90;
+let atTimer = null, atG = null;
+function atStop(){ clearInterval(atTimer); atTimer = null; atG = null }
+const atToday = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const atRec = () => LS.get('jl_atama', {});
+function atStreak(){
+  const r = atRec(); let n = 0, d = new Date(Date.now() + 9 * 36e5);
+  const done = k => r[k] && r[k].s && r[k].s.length === 3 && r[k].s.every(x => x !== null && x !== undefined);
+  if (!done(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  while (done(d.toISOString().slice(0, 10))){ n++; d.setDate(d.getDate() - 1) }
+  return n;
+}
+const atPatH = p => `<b class="atf ja">${esc(p.f)}</b><span class="atb"></span><b class="atf ja">${esc(p.l)}</b>`;
+const atLeds = k => { const s = (atRec()[k] || {}).s || []; return [0, 1, 2].map(i => `<i class="${s[i] !== null && s[i] !== undefined ? 'on' : ''}"></i>`).join('') };
+const AT_EX = { f: 'あ', l: 'い' };
+const atBlank = n => `<span class="atb" style="width:${n * 22}px"></span>`;
+function atHomeCard(){
+  const k = atToday(), st = atStreak();
+  return `<div class="arcard atcard2" id="atCard"><div class="armeta"><span class="atti">頭尾遊戲<small>あたまおしり</small></span><span class="ardiff">${atLeds(k)}${st ? '<span class="atst">連續 ' + st + ' 日</span>' : ''}</span></div>
+    <div class="atex">${atPatH(AT_EX)}</div><div class="atrule">例題　越長的詞，分數越高</div></div>`;
+}
+async function showAtama(){
+  atStop(); onListPage = false; closeSheet(); window.scrollTo(0, 0);
+  main.innerHTML = '<p class="hint"><span class="spin"></span></p>';
+  const k = atToday(); let d;
+  try { d = await api('/api/atama/daily?d=' + k) } catch(e){ main.innerHTML = `<p class="err">${esc(e.message)}</p>`; return }
+  const rec = atRec(), day = rec[k] || { s: [null, null, null], w: [[], [], []] }, all = day.s.every(x => x !== null && x !== undefined);
+  const nx = day.s.findIndex(x => x === null || x === undefined), tn = ['易', '中', '難'];
+  const tomorrow = () => { const t = new Date(Date.now() + 9 * 36e5), ms = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1) - t.getTime(); return Math.floor(ms / 36e5) + ' 小時 ' + Math.floor(ms % 36e5 / 6e4) + ' 分後' };
+  main.innerHTML = `<div class="arread"><div class="arback" id="atBack">‹ 返回</div>
+    <div class="arhero"><div class="armeta"><span class="ardiff"><em>今日</em>${atLeds(k)}</span><span>${atStreak() ? '連續 ' + atStreak() + ' 日' : ''}</span></div><h1 class="arh1">頭尾遊戲</h1>
+    <div class="atrules"><p>【題目】每題給出頭尾兩個假名，請填入中間部分，使之成為一個完整的詞。</p><p>【計分】得分等於中間的假名數目（「きゃ」等拗音算 1 個），詞越長，分數越高。</p><div class="atxs"><span><b class="ja">あ<u></u>い</b>あおい　1 分</span><span><b class="ja">あ<u></u>い</b>ありがたい　3 分</span></div><p>【規則】每題限時 ${AT_SEC} 秒，只可提交一個最終答案。答錯可繼續作答，答對即進入下一題；逾時以 0 分計。</p><p>【詞彙範圍】只收字典所載的詞，動詞、形容詞須用辭書形；地名及外來語計分，人名多數不計。</p></div></div>
+    <div class="atlist">${d.puzzles.map((p, i) => { const sc = day.s[i], dn = sc !== null && sc !== undefined; return `<div class="atrow${dn ? ' dn' : ''}${i === nx ? ' nx' : ''}" data-i="${i}"><span class="atn">${tn[i]}</span><span class="atp">${dn ? atPatH(p) : '<span class="atq">題目開始後顯示</span>'}</span><span class="ats">${dn ? sc + ' 分' : i === nx ? '開始 ›' : '—'}</span></div>` }).join('')}</div>
+    ${all ? `<div class="atdone">今日三題完成　共 ${day.s.reduce((a, b) => a + b, 0)} 分<br><small>下一組題目：${tomorrow()}</small></div>
+      <div class="arh3">自由練習</div><div class="atprac"><button class="pill" data-t="1">易</button><button class="pill" data-t="2">中</button><button class="pill" data-t="3">難</button></div><div class="hint" style="margin-top:8px">自由練習不計連續日數。</div>`
+      : '<div class="hint" style="margin-top:14px">完成今日三題後，會解鎖自由練習。</div>'}</div>`;
+  $('#atBack').onclick = () => showInput();
+  main.querySelectorAll('.atrow').forEach(el => el.onclick = () => { const i = +el.dataset.i; if (el.classList.contains('nx') || el.classList.contains('dn')) atPlay(d.puzzles[i], { daily: k, i }) });
+  main.querySelectorAll('.atprac button').forEach(b => b.onclick = async () => { try { atPlay(await api('/api/atama/practice?tier=' + b.dataset.t), { daily: null, tier: b.dataset.t }) } catch(e){ toast(e.message) } });
+}
+function atPlay(p, ctx){
+  atStop();
+  const dn = ctx.daily && ((atRec()[ctx.daily] || {}).s || [])[ctx.i] != null;
+  atG = { p, ctx, got: [], pts: 0, end: Date.now() + AT_SEC * 1000, over: false, review: dn }; const g0 = atG;
+  if (dn){ atG.got = ((atRec()[ctx.daily] || {}).w || [])[ctx.i] || []; atG.pts = atG.got.reduce((a, g) => a + g.pts, 0); return atEnd(true) }
+  const qi = ctx.daily ? ctx.i : -1, leds = [0, 1, 2].map(i => `<i class="${i === qi ? 'on' : ''}"></i>`).join('');
+  main.innerHTML = `<div class="arread"><div class="arback" id="atBack">‹ 放棄</div>
+    <div class="armeta" style="margin-top:6px"><span class="ardiff"><em>${ctx.daily ? '第 ' + (qi + 1) + ' 題' : '自由練習'}</em>${ctx.daily ? leds : ''}</span><span></span></div>
+    <div class="attime"><i id="atBar"></i></div>
+    <form class="atpat" id="atForm" autocomplete="off"><b class="atf ja">${esc(p.f)}</b><input id="atIn" class="atmid ja" lang="ja" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false"><b class="atf ja">${esc(p.l)}</b></form>
+    <div class="atmsg" id="atMsg">填入中間的假名，按 Enter 作答</div>
+    <div style="text-align:center;margin-top:22px"><button class="pill" id="atFin">放棄，看答案</button></div></div>`;
+  $('#atBack').onclick = () => { atStop(); showAtama() };
+  $('#atFin').onclick = () => atEnd();
+  const inp = $('#atIn'), msg = t => $('#atMsg').textContent = t; inp.focus();
+  const grow = () => { inp.style.setProperty('width', Math.max(150, inp.value.length * 36 + 16) + 'px', 'important') }; inp.oninput = grow;
+  let busy = false;
+  $('#atForm').onsubmit = async e => {
+    e.preventDefault(); if (!atG || atG.over || busy) return;
+    const t = inp.value.trim(); if (!t) return;
+    const bad = why => { inp.classList.add('no'); msg(why); setTimeout(() => { inp.classList.remove('no'); inp.value = ''; grow(); busy = false; inp.focus() }, 750) };
+    busy = true; inp.classList.add('chk');
+    try {
+      const r = await api(`/api/atama/check?f=${encodeURIComponent(p.f)}&l=${encodeURIComponent(p.l)}&t=${encodeURIComponent(t)}`);
+      inp.classList.remove('chk'); if (!atG || atG.over) return;
+      if (r.ok){
+        inp.classList.add('ok'); msg('答對　＋' + r.pts + '　' + r.w);
+        atG.got = [r]; atG.pts = r.pts; atG.over = true; clearInterval(atTimer); atTimer = null;
+        setTimeout(() => { atG = g0; g0.over = false; atEnd() }, 1100);
+      } else bad(r.why);
+    } catch(err){ inp.classList.remove('chk'); bad('連線失敗，請再試') }
+  };
+  atTimer = setInterval(() => { if (!atG) return atStop(); const left = atG.end - Date.now(); const b = $('#atBar'); if (b) b.style.width = Math.max(0, left / (AT_SEC * 10)) + '%'; if (left <= 0) atEnd() }, 200);
+}
+async function atEnd(review){
+  if (!atG) return; const g = atG; if (g.over && !review) return; g.over = true; clearInterval(atTimer); atTimer = null;
+  const { p, ctx } = g;
+  if (ctx.daily && !review){ const r = atRec(), day = r[ctx.daily] || { s: [null, null, null], w: [[], [], []] }; day.s[ctx.i] = g.pts; day.w[ctx.i] = g.got.map(x => ({ r: x.r, w: x.w, a: x.a, pts: x.pts })); r[ctx.daily] = day; const ks = Object.keys(r).sort(); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(k => delete r[k]); LS.set('jl_atama', r) }
+  main.innerHTML = '<p class="hint"><span class="spin"></span></p>';
+  let rv; try { rv = await api(`/api/atama/reveal?f=${encodeURIComponent(p.f)}&l=${encodeURIComponent(p.l)}`) } catch(e){ rv = { items: [], total: 0 } }
+  const mine = new Set(g.got.map(x => x.r)), nextI = ctx.daily ? ((atRec()[ctx.daily] || {}).s || []).findIndex(x => x === null || x === undefined) : -1;
+  main.innerHTML = `<div class="arread"><div class="arback" id="atBack">‹ 返回</div>
+    <div class="atpat ro">${atPatH(p)}</div><div class="atscore big"><b>${g.pts}</b> 分</div>
+    <div class="arsub" style="text-align:center">${g.got.length ? '你的答案：' + esc(g.got[0].w) + '（' + esc(g.got[0].r) + '）' : '未能作答'}</div>
+    <div class="arh3">其實還有</div><div class="arwords">${rv.items.map((x, i) => { const ac = parseInt(x.a); return `<div class="arwi" data-i="${i}"><span class="w ja">${esc(x.w)}</span><span class="r">${Number.isInteger(ac) ? `<span class="n">${ac}</span>` : ''}${esc(x.r)}</span>${mine.has(x.r) ? '<span class="wz" style="color:var(--accent)">你答過 ✓</span>' : `<span class="wz">+${x.pts}</span>`}</div>` }).join('')}</div>
+    <div class="hint" style="margin-top:10px">由長到短列出常用詞，點擊查看詞卡及收藏。</div>
+    <div style="text-align:center;margin-top:20px">${ctx.daily ? (nextI >= 0 ? '<button class="pill primary" id="atNext">下一題</button>' : '<button class="pill" id="atMenu">返回</button>') : '<button class="pill primary" id="atAgain">再來一題</button> <button class="pill" id="atMenu">返回</button>'}</div></div>`;
+  $('#atBack').onclick = () => showAtama();
+  main.querySelectorAll('.arwi').forEach(el => el.onclick = () => { const x = rv.items[+el.dataset.i]; quickCard(x.w, x.w) });
+  const nb = $('#atNext'); if (nb) nb.onclick = async () => { const d = await api('/api/atama/daily?d=' + ctx.daily); atPlay(d.puzzles[nextI], { daily: ctx.daily, i: nextI }) };
+  const ag = $('#atAgain'); if (ag) ag.onclick = async () => { try { atPlay(await api('/api/atama/practice?tier=' + ctx.tier), ctx) } catch(e){ toast(e.message) } };
+  const mb = $('#atMenu'); if (mb) mb.onclick = () => showAtama();
+}
 // ---------- 分頁 ----------
 let curTab = 'read';
 function setTab(t){
-  curTab = t; if (t !== 'saved') document.body.classList.remove('svmode');
+  atStop(); curTab = t; if (t !== 'saved') document.body.classList.remove('svmode');
   document.querySelectorAll('.tabbar div').forEach(d => d.classList.toggle('on', d.dataset.tab === t));
   $('#main').style.display = (t === 'read' || t === 'saved' || t === 'review' || t === 'article') ? '' : 'none';
   $('#exp').style.display = t === 'exp' ? '' : 'none';
